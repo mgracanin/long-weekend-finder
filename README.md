@@ -10,9 +10,7 @@
 <p align="center">
   <a href="https://play.google.com/store/apps/details?id=com.longweekend.optimizer"><img src="https://img.shields.io/badge/Get_it_on-Google_Play-0B4F4A?style=for-the-badge&logo=googleplay&logoColor=white" height="40" alt="Get it on Google Play"></a>
   &nbsp;
-  <a href="https://github.com/mgracanin/long-weekend-finder/releases/latest"><img src="https://img.shields.io/github/v/release/mgracanin/long-weekend-finder?style=for-the-badge&label=Download%20APK&logo=android&logoColor=white&color=0B4F4A" height="40" alt="Download the latest APK"></a>
-  &nbsp;
-  <a href="https://apps.obtainium.imranr.dev/redirect?r=obtainium://add/https://github.com/mgracanin/long-weekend-finder"><img src="https://github.com/ImranR98/Obtainium/blob/main/assets/graphics/badge_obtainium.png?raw=true" height="40" alt="Get it on Obtainium"></a>
+  <a href="https://github.com/mgracanin/long-weekend-finder/releases/latest"><img src="https://img.shields.io/github/v/release/mgracanin/long-weekend-finder?style=for-the-badge&label=Release&logo=github&logoColor=white&color=0B4F4A" height="40" alt="Latest GitHub release"></a>
 </p>
 
 <p align="center">
@@ -107,7 +105,7 @@ Tap **Holiday calendar (PDF)** on the Public holidays screen for a clean calenda
 
 [Get Long Weekend on Google Play](https://play.google.com/store/apps/details?id=com.longweekend.optimizer) for Android 8.0 or later. If you already use the Play version, update it there to keep your plans and settings.
 
-**GitHub downloads** · The [release page](https://github.com/mgracanin/long-weekend-finder/releases/latest) includes installation and signature information. If Android reports a signing conflict with a GitHub build from 1.4.0 or earlier, export your plans before uninstalling. Uninstalling clears local data. PDF exports are for reference and cannot restore the app.
+**GitHub downloads** · The [release page](https://github.com/mgracanin/long-weekend-finder/releases/latest) lists available files and upgrade instructions. A source archive cannot be installed directly on Android. If Android reports a signing conflict with a GitHub build from 1.4.0 or earlier, export your plans before uninstalling. Uninstalling clears local data. PDF exports are for reference and cannot restore the app.
 
 ## Privacy
 
