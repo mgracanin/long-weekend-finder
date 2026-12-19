@@ -19,7 +19,7 @@ class BaselineProfileGenerator {
 
     /** Launch until the first results; also goes into the Startup Profile, laid out first in the dex files. */
     @Test
-    fun startup() = rule.collect(packageName = PACKAGE_NAME, includeInStartupProfile = true) {
+    fun startup() = rule.collect(packageName = PACKAGE_NAME, includeInStartupProfile = true, maxIterations = 5, stableIterations = 2) {
         pressHome()
         startActivityAndWait()
         finishOnboardingIfShown()
@@ -28,7 +28,7 @@ class BaselineProfileGenerator {
 
     /** The main screens, compiled ahead of time but kept out of the startup layout. */
     @Test
-    fun journeys() = rule.collect(packageName = PACKAGE_NAME) {
+    fun journeys() = rule.collect(packageName = PACKAGE_NAME, maxIterations = 5, stableIterations = 2) {
         pressHome()
         startActivityAndWait()
         finishOnboardingIfShown()

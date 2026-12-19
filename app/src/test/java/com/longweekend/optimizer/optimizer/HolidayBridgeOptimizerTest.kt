@@ -2,6 +2,7 @@ package com.longweekend.optimizer.optimizer
 
 import com.longweekend.optimizer.model.DayType
 import com.longweekend.optimizer.model.PublicHoliday
+import com.longweekend.optimizer.model.SearchDates
 import com.longweekend.optimizer.model.WorkWeek
 import com.longweekend.optimizer.repository.OfflineHolidayCalendar
 import org.junit.Assert.assertEquals
@@ -15,6 +16,36 @@ class HolidayBridgeOptimizerTest {
 
     private fun holiday(date: String, name: String, global: Boolean = true) =
         PublicHoliday(date = date, localName = name, name = name, countryCode = "XX", global = global)
+
+    @Test
+    fun customDatesCanEndInsideAWeekendBeforeLongerOptionsAreRanked() {
+        val dates = SearchDates(LocalDate.parse("2026-06-03"), LocalDate.parse("2026-06-06"))
+        val result = HolidayBridgeOptimizer.generateOpportunities(
+            listOf(holiday("2026-06-04", "Corpus Christi")), 2026, 2, dates = dates
+        ).single()
+        assertEquals(dates.start, result.startDate)
+        assertEquals(dates.end, result.endDate)
+        assertEquals(2, result.leaveDays)
+    }
+
+    @Test
+    fun januaryHolidayCanAnchorABreakStartingInDecember() {
+        val dates = SearchDates(LocalDate.parse("2026-12-31"), LocalDate.parse("2027-01-03"))
+        val result = HolidayBridgeOptimizer.generateOpportunities(
+            listOf(holiday("2027-01-01", "New Year")), 2026, 1, dates = dates
+        ).single()
+        assertEquals(dates.start, result.startDate)
+        assertEquals(dates.end, result.endDate)
+        assertEquals(1, result.leaveDays)
+    }
+
+    @Test
+    fun customRangeExcludesHolidaysOutsideItAndRespectsLeaveLimit() {
+        val dates = SearchDates(LocalDate.parse("2026-06-03"), LocalDate.parse("2026-06-06"))
+        val holidays = listOf(holiday("2026-06-02", "Earlier"), holiday("2026-06-04", "Thursday"))
+        assertTrue(HolidayBridgeOptimizer.generateOpportunities(holidays, 2026, 1, dates = dates).isEmpty())
+        assertTrue(HolidayBridgeOptimizer.generateOpportunities(holidays.take(1), 2026, 5, dates = dates).isEmpty())
+    }
 
     @Test
     fun thursdayHoliday_bridgesWithOneLeaveDay() {

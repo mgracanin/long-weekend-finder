@@ -89,7 +89,7 @@
     <string name="top_picks_title">Top picks for you</string>
     <string name="top_picks_loading">Finding the best bridges…</string>
     <string name="top_picks_error">Top picks are unavailable until the calculation succeeds — tap the radar above to try again.</string>
-    <string name="top_picks_empty">No bridges match your current budget and season. Try more leave days or a flexible season.</string>
+    <string name="top_picks_empty">No breaks match these filters. Try another month or increase the leave limit.</string>
     <string name="take_get">Take %1$d, get %2$d days</string>
 
     <!-- Break texts -->
@@ -97,6 +97,8 @@
     <string name="badge_summer">SUMMER GETAWAY • %d DAYS OFF</string>
     <string name="badge_one_day">HIGH EFFICIENCY • 1 DAY OF LEAVE</string>
     <string name="badge_smart">SMART BRIDGE • TAKE %1$d, GET %2$d</string>
+    <string name="badge_longest">LONGEST BREAK</string>
+    <string name="badge_save_one">SAVE 1 LEAVE DAY</string>
     <string name="badge_best_ratio_short">BEST RATIO</string>
     <string name="badge_summer_short">SUMMER GETAWAY</string>
     <string name="badge_one_day_short">HIGH EFFICIENCY</string>
@@ -118,25 +120,17 @@
     <string name="pattern_month_year">LLLL yyyy</string>
 
     <!-- Suggested breaks -->
-    <plurals name="summary_budget">
-        <item quantity="one">%d day budget</item>
-        <item quantity="other">%d days budget</item>
-    </plurals>
     <string name="summary_week_monday">Mon–Fri</string>
     <string name="action_edit">Edit</string>
-    <plurals name="summary_optimising">
-        <item quantity="one">Optimising up to %d annual leave day</item>
-        <item quantity="other">Optimising up to %d annual leave days</item>
-    </plurals>
-    <string name="offline_notice">Offline calendar: the holiday API was unreachable, so built-in dates are used. They may miss regional or one-off holidays.</string>
+    <string name="offline_notice">Offline calendar · Some dates may be missing.</string>
     <string name="suggested_title">Suggested Breaks</string>
     <plurals name="opportunities_count">
         <item quantity="one">%d opportunity</item>
         <item quantity="other">%d opportunities</item>
     </plurals>
-    <string name="sort_longest">Longest break</string>
-    <string name="sort_fewest">Fewest leave days</string>
-    <string name="sort_upcoming">Upcoming first</string>
+    <string name="sort_longest">Longest</string>
+    <string name="sort_fewest">Least leave</string>
+    <string name="sort_upcoming">Soonest</string>
     <string name="disclaimer">Illustrative calculations based on public holiday schedules. Official calendar feeds powered by Nager.Date API.</string>
     <string name="upsell_title">Fancy more time away?</string>
     <string name="upsell_body">Investing %1$d of your %2$d leave days unlocks additional long holiday bridges.</string>
@@ -229,7 +223,7 @@
     <string name="pdf_failed">Couldn\'t create the PDF</string>
     <string name="report_title">Leave plan %1$d</string>
     <string name="report_subtitle">%1$s · created %2$s</string>
-    <string name="report_tile_plans">Plans</string>
+    <string name="report_tile_plans">Planned breaks</string>
     <string name="report_tile_leave">Leave used</string>
     <string name="report_tile_leave_value">%1$d / %2$d</string>
     <string name="report_tile_days_off">Days off in total</string>
@@ -269,6 +263,11 @@
     <string name="action_view_full_plan">View full plan</string>
 
     <!-- Holidays -->
+    <string name="holiday_list">List</string>
+    <string name="holiday_national_summary">%1$d national holidays · %2$d on workdays</string>
+    <string name="holiday_month_empty">No public holidays this month.</string>
+    <string name="holiday_past">This holiday has passed.</string>
+    <string name="holiday_no_plans">No breaks match your current Discover filters for this holiday.</string>
     <string name="holidays_title">Public holidays</string>
     <string name="label_country">Country</string>
     <string name="label_year">Year</string>
@@ -279,8 +278,8 @@
     <string name="holidays_empty_title">No public holidays found</string>
     <string name="holidays_empty_body">There is no holiday data for %1$s in %2$d.</string>
     <string name="holidays_offline">Offline calendar: built-in national holidays only.</string>
-    <string name="holidays_offline_empty_title">No connection</string>
-    <string name="holidays_offline_empty_body">The holiday service can\'t be reached and there is no built-in calendar for %1$s. Try again when you\'re online.</string>
+    <string name="holidays_offline_empty_title">Calendar unavailable</string>
+    <string name="holidays_offline_empty_body">No holiday dates are available offline for %1$s. Check your connection and try again.</string>
     <string name="holidays_summary">%1$d public holidays · %2$d on weekdays</string>
     <string name="holidays_all_in_year">All holidays in %d</string>
     <string name="calendar_action">Holiday calendar (PDF)</string>
@@ -296,6 +295,19 @@
     <string name="tag_weekend">Weekend</string>
 
     <!-- Profile -->
+    <string name="settings_planning">Planning</string>
+    <string name="settings_annual">Annual leave</string>
+    <string name="settings_per_year">Days per year</string>
+    <string name="settings_per_plan">Days per plan</string>
+    <string name="settings_week">Work week</string>
+    <string name="settings_personalisation">Personalisation</string>
+    <string name="settings_data">Data and privacy</string>
+    <string name="settings_current">Up to date</string>
+    <string name="settings_reset">Reset planning preferences</string>
+    <string name="settings_reset_message">Reset your country, work week, annual leave and days per plan? Saved plans, language and appearance will stay the same.</string>
+    <string name="settings_usage">Show planned leave</string>
+    <string name="settings_system">System</string>
+    <string name="settings_oled">OLED</string>
     <string name="profile_title">Settings</string>
     <string name="profile_subtitle">Profile, appearance and about</string>
     <string name="profile_heading">Your leave allowance</string>
@@ -308,11 +320,11 @@
     <string name="label_default_invest">Default days to invest</string>
     <string name="label_default_invest_hint">Pre-filled on the Discover screen for each search</string>
     <string name="label_planned">%d leave planned</string>
-    <string name="label_planned_hint">Leave days in your saved plans for %d</string>
+    <string name="label_planned_hint">Only breaks marked as planned in Saved count towards %d. Overlapping days count once.</string>
     <string name="planned_progress">%1$d of %2$d days planned</string>
     <string name="planned_left">%d left</string>
     <string name="planned_over">%d over</string>
-    <string name="planned_warning">Your saved plans use more leave than your allowance.</string>
+    <string name="planned_warning">Your planned days exceed your allowance.</string>
     <string name="action_reset_defaults">Reset to defaults</string>
     <string name="label_appearance">Appearance</string>
     <string name="label_appearance_hint">Follow the phone, or always use a light or dark theme.</string>
@@ -350,18 +362,18 @@
     <!-- Onboarding -->
     <string name="onboarding_skip">Skip</string>
     <string name="onboarding_next">Next</string>
-    <string name="onboarding_start">Get started</string>
-    <string name="onboarding_1_title">Make more of your days off</string>
-    <string name="onboarding_1_body">Long Weekend finds the public holidays in your country and shows where a few days of annual leave turn into a long break.</string>
-    <string name="onboarding_2_title">Take 3 days, get 9</string>
-    <string name="onboarding_2_body">A holiday on a Thursday? Take Friday off and enjoy four days. We work out every bridge like this for the whole year and rank them for you.</string>
+    <string name="onboarding_start">Find my first break</string>
+    <string name="onboarding_1_title">More time off.\nLess leave.</string>
+    <string name="onboarding_1_body">Turn public holidays and weekends into longer breaks.</string>
+    <string name="onboarding_2_title">1 day of leave,\n4 days off</string>
+    <string name="onboarding_2_body">If Thursday is a holiday, take Friday off to enjoy four days together.</string>
     <string name="onboarding_3_title">Private, free and open source</string>
     <plurals name="onboarding_3_body">
         <item quantity="one">No account, no ads, no tracking. Your settings and saved plans are stored only on your phone and, if enabled, in your own Google backup. Holiday data comes from the free Nager.Date service for %d country.</item>
         <item quantity="other">No account, no ads, no tracking. Your settings and saved plans are stored only on your phone and, if enabled, in your own Google backup. Holiday data comes from the free Nager.Date service for %d countries.</item>
     </plurals>
-    <string name="onboarding_4_title">Let\'s set you up</string>
-    <string name="onboarding_4_body">Pick your country and how many days of paid leave you get each year. You can change both later in your profile.</string>
+    <string name="onboarding_4_title">Plan your first break</string>
+    <string name="onboarding_4_body">You can change both in Settings.</string>
     <string name="label_holiday_data">Holiday data</string>
     <string name="label_holiday_data_hint">Kept on your phone for %1$s, %2$d–%3$d, so the app works offline. Updated automatically about once a week.</string>
     <string name="holiday_data_updated">Last updated %1$s</string>
@@ -370,4 +382,62 @@
     <string name="action_update_now">Update now</string>
     <string name="holiday_data_refreshed">Holiday data updated</string>
     <string name="holiday_data_failed">Couldn\'t reach the holiday service. Try again when you\'re online.</string>
+    <string name="feature_longest">Longest break</string>
+    <string name="feature_off">%s off</string>
+    <string name="feature_cost">with %s of leave</string>
+    <string name="feature_day">d</string>
+    <string name="feature_end">d MMMM</string>
+    <string name="max_leave">%s max</string>
+    <string name="break_start">Break starts in %d</string>
+    <string name="apply_search">Apply filters</string>
+    <string name="season_winter">Winter</string>
+    <string name="count_planned">Count as planned leave</string>
+    <string name="more_ideas">More ideas</string>
+    <string name="coming_up">Coming up</string>
+    <string name="next_holiday">Next public holiday</string>
+    <string name="next_planned">Planned break in %s</string>
+    <plurals name="all_options">
+        <item quantity="one">See %d option</item>
+        <item quantity="other">See all %d options</item>
+    </plurals>
+    <string name="report_planned">Planned</string>
+    <string name="report_bookmark">Bookmarked</string>
+    <string name="short_trade">%1$s off · %2$s of leave</string>
+    <string name="choose_start">Choose a start date</string>
+    <string name="choose_end">Choose an end date</string>
+    <string name="custom_dates">Custom dates</string>
+    <string name="use_dates">Use dates</string>
+    <string name="clear_dates">Clear dates</string>
+    <string name="dates_too_short">Choose at least four days, including both dates.</string>
+    <string name="dates_hint">The entire break must fit between these dates.</string>
+    <string name="dates_empty">No qualifying break fits these dates. Try a wider range that includes a public holiday on a workday.</string>
+    <string name="search_filters">Up to %s of leave. Edit days, dates, season or month</string>
+    <plurals name="holiday_summary_short">
+        <item quantity="one">%1$d public holiday · %2$d on workdays</item>
+        <item quantity="other">%1$d public holidays · %2$d on workdays</item>
+    </plurals>
+    <string name="saved_annual">Annual leave %d</string>
+    <string name="saved_total">Total</string>
+    <string name="saved_remaining">remaining</string>
+    <string name="saved_over">over budget</string>
+    <string name="saved_ideas">Saved ideas</string>
+    <string name="saved_trade">%1$s off · %2$s of leave</string>
+    <string name="saved_options">Plan options</string>
+    <string name="saved_removed">Plan removed</string>
+    <string name="saved_undo">Undo</string>
+    <string name="saved_expand">Expand plan</string>
+    <string name="saved_collapse">Collapse plan</string>
+    <string name="onboarding_trust">No sign-up, ads or tracking</string>
+    <string name="onboarding_step">Step %1$d of %2$d</string>
+    <string name="onboarding_suggestion">Your first suggestion</string>
+    <string name="onboarding_explore">Explore all breaks</string>
+    <string name="onboarding_continue">Continue to Discover</string>
+    <string name="onboarding_leave">Leave</string>
+    <string name="onboarding_request">Request leave on %s</string>
+    <string name="onboarding_no_match">No more breaks match this year. Try another year in Discover.</string>
+    <string name="onboarding_country">Country</string>
+    <string name="onboarding_allowance">Annual leave allowance</string>
+    <string name="onboarding_budget">We’ll look for breaks using up to %s of leave.</string>
+    <string name="onboarding_example">Example · Croatia · May 2027</string>
+    <string name="holiday_connection_slow">The connection is slow. Checking for holiday dates…</string>
 </resources>

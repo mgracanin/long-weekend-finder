@@ -2,6 +2,7 @@
 
 package com.longweekend.optimizer.ui.screens.suggestedbreaks
 
+import com.longweekend.optimizer.ui.components.bookmarkMotion
 import androidx.compose.foundation.BorderStroke
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import java.time.DayOfWeek
@@ -9,18 +10,22 @@ import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import com.longweekend.optimizer.R
+import com.longweekend.optimizer.ui.text.BreakHighlights
 import com.longweekend.optimizer.ui.text.badgeTitle
-import com.longweekend.optimizer.ui.text.dateRangeText
+import com.longweekend.optimizer.ui.text.suggestionDates
+import com.longweekend.optimizer.ui.text.daysText
+import com.longweekend.optimizer.ui.screens.findbreak.BreakFilterSheet
+import com.longweekend.optimizer.ui.screens.findbreak.label
+import com.longweekend.optimizer.ui.screens.findbreak.periodLabel
 import com.longweekend.optimizer.ui.text.includedHolidayLabels
 import com.longweekend.optimizer.ui.text.localName
 import com.longweekend.optimizer.ui.text.title
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.rememberScrollState
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -58,11 +63,19 @@ fun SuggestedBreaksScreen(
     val leaveBudget by viewModel.leaveBudget.collectAsStateWithLifecycle()
     val annualAllowance by viewModel.annualAllowance.collectAsStateWithLifecycle()
     val opportunities by viewModel.opportunities.collectAsStateWithLifecycle()
+    val slow by viewModel.slowSearch.collectAsStateWithLifecycle()
     val uiStatus by viewModel.uiStatus.collectAsStateWithLifecycle()
     val sortOrder by viewModel.sortOrder.collectAsStateWithLifecycle()
     val firstWorkday by viewModel.firstWorkday.collectAsStateWithLifecycle()
+    val dates by viewModel.searchDates.collectAsStateWithLifecycle()
     val selectedSeason by viewModel.selectedSeason.collectAsStateWithLifecycle()
-    val isOfflineData by viewModel.isOfflineData.collectAsStateWithLifecycle()
+    val isOfflineData by viewModel.offlineSearch.collectAsStateWithLifecycle()
+
+    var editing by rememberSaveable { mutableStateOf(false) }
+    if (editing) {
+        BreakFilterSheet(viewModel, includeLocation = true, onDismiss = { editing = false })
+    }
+    val highlights = remember(opportunities) { BreakHighlights(opportunities) }
 
     Scaffold(
         topBar = {
@@ -86,106 +99,51 @@ fun SuggestedBreaksScreen(
             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 10.dp, bottom = 40.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
-            // Search Summary Bar (Tactile Pill Card)
-            item(key = "summary", contentType = "summary") { Card(
-                colors = CardDefaults.cardColors(containerColor = SurfaceLowest),
-                shape = RoundedCornerShape(14.dp),
-                border = BorderStroke(1.dp, CardBorder),
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(14.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
+            item(key = "summary", contentType = "summary") {
+                Surface(
+                    color = SurfaceLowest,
+                    shape = RoundedCornerShape(14.dp),
+                    border = BorderStroke(1.dp, CardBorder)
                 ) {
                     Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.Top
-                    ) {
-                        // Pills wrap onto a second line instead of being cut off
-                        FlowRow(
-                            modifier = Modifier.weight(1f),
-                            horizontalArrangement = Arrangement.spacedBy(6.dp),
-                            verticalArrangement = Arrangement.spacedBy(6.dp)
-                        ) {
-                            SummaryPill(SurfaceContainer) {
-                                Text(selectedCountry.flagEmoji, fontSize = 12.sp, lineHeight = 12.sp)
-                                Text(
-                                    selectedCountry.localName(),
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = TealPrimary,
-                                    fontWeight = FontWeight.Bold,
-                                    maxLines = 1
-                                )
-                            }
-                            SummaryPill(SurfaceContainer) {
-                                Text(
-                                    "$selectedYear",
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = TextOnSurfaceVariant
-                                )
-                            }
-                            SummaryPill(AmberSecondaryFixed) {
-                                Text(
-                                    pluralStringResource(R.plurals.summary_budget, leaveBudget, leaveBudget),
-                                    style = MaterialTheme.typography.labelSmall,
-                                    fontWeight = FontWeight.Bold,
-                                    color = AmberOnSecondaryFixed,
-                                    maxLines = 1
-                                )
-                            }
-                            SummaryPill(SurfaceContainer) {
-                                Text(
-                                    stringResource(if (firstWorkday == DayOfWeek.SUNDAY) R.string.summary_week_sunday else R.string.summary_week_monday),
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = TextOnSurfaceVariant,
-                                    maxLines = 1
-                                )
-                            }
-                        }
-
-                    }
-
-                    // Micro progress + edit
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
+                        Modifier.fillMaxWidth().padding(start = 10.dp, end = 4.dp, top = 3.dp, bottom = 3.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Row(
-                            modifier = Modifier.weight(1f, fill = false).padding(end = 8.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(4.dp)
+                        FlowRow(
+                            Modifier.weight(1f).padding(vertical = 6.dp),
+                            horizontalArrangement = Arrangement.spacedBy(5.dp),
+                            verticalArrangement = Arrangement.spacedBy(5.dp)
                         ) {
-                            Icon(Icons.Default.Insights, null, tint = AmberSecondary, modifier = Modifier.size(16.dp))
-                            Text(
-                                text = pluralStringResource(R.plurals.summary_optimising, leaveBudget, leaveBudget),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = TextOnSurfaceVariant
-                            )
+                            SummaryPill(SurfaceContainer) {
+                                Text(selectedCountry.flagEmoji, fontSize = 12.sp)
+                                Text(selectedCountry.localName(), color = TealPrimary, fontWeight = FontWeight.Bold)
+                            }
+                            SummaryPill(SurfaceContainer) { Text(dates?.label() ?: "$selectedYear", color = TextOnSurfaceVariant) }
+                            SummaryPill(AmberSecondaryFixed) {
+                                Text(stringResource(R.string.max_leave, daysText(leaveBudget)),
+                                    color = AmberOnSecondaryFixed, fontWeight = FontWeight.Bold)
+                            }
+                            SummaryPill(SurfaceContainer) {
+                                Text(stringResource(if (firstWorkday == DayOfWeek.SUNDAY)
+                                    R.string.summary_week_sunday else R.string.summary_week_monday),
+                                    color = TextOnSurfaceVariant)
+                            }
+                            if (selectedSeason != "any") {
+                                SummaryPill(SelectedFill) { Text(periodLabel(selectedSeason), color = OnSelectedFill) }
+                            }
                         }
-                        TextButton(
-                            onClick = onNavigateBack,
-                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
-                            modifier = Modifier.heightIn(min = 32.dp)
-                        ) {
+                        TextButton(onClick = { editing = true }, contentPadding = PaddingValues(horizontal = 6.dp)) {
                             Icon(Icons.Default.Edit, null, tint = TealPrimary, modifier = Modifier.size(16.dp))
-                            Spacer(modifier = Modifier.width(4.dp))
-                            Text(
-                                stringResource(R.string.action_edit),
-                                style = MaterialTheme.typography.labelMedium,
-                                fontWeight = FontWeight.Bold,
-                                color = TealPrimary
-                            )
+                            Spacer(Modifier.width(4.dp))
+                            Text(stringResource(R.string.action_edit), style = MaterialTheme.typography.labelMedium,
+                                fontWeight = FontWeight.Bold, color = TealPrimary)
                         }
                     }
                 }
-            } }
+            }
 
             // Offline notice applies to results and to "no results" alike
-            if (isOfflineData && uiStatus != UiStatus.LOADING && uiStatus != UiStatus.ERROR) item(key = "offline") {
+            if (isOfflineData && (uiStatus == UiStatus.RESULTS || uiStatus == UiStatus.EMPTY)) item(key = "offline") {
                 Card(
                     colors = CardDefaults.cardColors(containerColor = AmberSecondaryFixed.copy(alpha = 0.6f)),
                     shape = RoundedCornerShape(12.dp),
@@ -215,75 +173,79 @@ fun SuggestedBreaksScreen(
             // Render view depending on State
             when (uiStatus) {
                 UiStatus.RESULTS -> {
-                    // Header & Counter
-                    item(key = "header") { Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text(
-                            text = stringResource(R.string.suggested_title),
-                            style = MaterialTheme.typography.headlineLarge,
-                            fontWeight = FontWeight.ExtraBold,
-                            color = TealPrimary
-                        )
-                        Box(
-                            modifier = Modifier
-                                .clip(CircleShape)
-                                .background(TealPrimaryFixed)
-                                .padding(horizontal = 8.dp, vertical = 3.dp)
-                        ) {
-                            Text(
-                                text = pluralStringResource(R.plurals.opportunities_count, opportunities.size, opportunities.size),
-                                style = MaterialTheme.typography.labelSmall,
-                                fontWeight = FontWeight.Bold,
-                                color = TealOnPrimaryFixed
-                            )
+                    // These controls always appear together. Share one lazy item so that
+                    // each row doesn't require a separate subcomposition during navigation.
+                    item(key = "header", contentType = "header") {
+                        Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                            // Header & Counter
+                            FlowRow(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                itemVerticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    text = stringResource(R.string.suggested_title),
+                                    style = MaterialTheme.typography.headlineLarge,
+                                    fontWeight = FontWeight.ExtraBold,
+                                    color = TealPrimary
+                                )
+                                Box(
+                                    modifier = Modifier
+                                        .background(TealPrimaryFixed, CircleShape)
+                                        .padding(horizontal = 8.dp, vertical = 3.dp)
+                                ) {
+                                    Text(
+                                        text = pluralStringResource(R.plurals.opportunities_count, opportunities.size, opportunities.size),
+                                        style = MaterialTheme.typography.labelSmall,
+                                        fontWeight = FontWeight.Bold,
+                                        color = TealOnPrimaryFixed
+                                    )
+                                }
+                            }
+
+                            // Sorting Bar
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                SortChip(
+                                    label = stringResource(R.string.sort_longest),
+                                    icon = Icons.Default.HourglassTop,
+                                    isSelected = sortOrder == SortOrder.LONGEST_BREAK,
+                                    onClick = { viewModel.setSortOrder(SortOrder.LONGEST_BREAK) }
+                                )
+                                SortChip(
+                                    label = stringResource(R.string.sort_fewest),
+                                    icon = Icons.Default.Savings,
+                                    isSelected = sortOrder == SortOrder.FEWEST_LEAVE_DAYS,
+                                    onClick = { viewModel.setSortOrder(SortOrder.FEWEST_LEAVE_DAYS) }
+                                )
+                                SortChip(
+                                    label = stringResource(R.string.sort_upcoming),
+                                    icon = Icons.Default.Event,
+                                    isSelected = sortOrder == SortOrder.UPCOMING_FIRST,
+                                    onClick = { viewModel.setSortOrder(SortOrder.UPCOMING_FIRST) }
+                                )
+                            }
+
+                            // One colour key for every card's day strip
+                            BreakLegend()
                         }
-                    } }
-
-                    // Sorting Bar
-                    item(key = "sort") { Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .horizontalScroll(rememberScrollState()),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        SortChip(
-                            label = stringResource(R.string.sort_longest),
-                            icon = Icons.Default.HourglassTop,
-                            isSelected = sortOrder == SortOrder.LONGEST_BREAK,
-                            onClick = { viewModel.setSortOrder(SortOrder.LONGEST_BREAK) }
-                        )
-                        SortChip(
-                            label = stringResource(R.string.sort_fewest),
-                            icon = Icons.Default.Savings,
-                            isSelected = sortOrder == SortOrder.FEWEST_LEAVE_DAYS,
-                            onClick = { viewModel.setSortOrder(SortOrder.FEWEST_LEAVE_DAYS) }
-                        )
-                        SortChip(
-                            label = stringResource(R.string.sort_upcoming),
-                            icon = Icons.Default.Event,
-                            isSelected = sortOrder == SortOrder.UPCOMING_FIRST,
-                            onClick = { viewModel.setSortOrder(SortOrder.UPCOMING_FIRST) }
-                        )
-                    } }
-
-                    // One colour key for every card's day strip
-                    item(key = "legend") { BreakLegend() }
+                    }
 
                     // Opportunities List
                     items(opportunities, key = { it.id }, contentType = { "opportunity" }) { opp ->
                         OpportunityFeedCard(
                             opportunity = opp,
+                            badge = opp.badgeTitle(highlights),
                             onViewPlan = { onNavigateToDetail(opp) },
                             onToggleBookmark = { viewModel.toggleSavePlan(opp) }
                         )
                     }
 
-                    // Upsell card, only while there is allowance left to invest
+                    // Extra leave cannot extend a break beyond the chosen dates.
                     val suggestedBudget = (leaveBudget + 3).coerceAtMost(annualAllowance)
-                    if (suggestedBudget > leaveBudget) item(key = "upsell") { Card(
+                    if (dates == null && suggestedBudget > leaveBudget) item(key = "upsell") { Card(
                         colors = CardDefaults.cardColors(containerColor = SurfaceContainerLow),
                         shape = RoundedCornerShape(16.dp),
                         modifier = Modifier.fillMaxWidth()
@@ -298,8 +260,7 @@ fun SuggestedBreaksScreen(
                             Box(
                                 modifier = Modifier
                                     .size(38.dp)
-                                    .clip(CircleShape)
-                                    .background(AmberSecondaryFixed),
+                                    .background(AmberSecondaryFixed, CircleShape),
                                 contentAlignment = Alignment.Center
                             ) {
                                 Icon(Icons.Default.FlightTakeoff, null, tint = AmberOnSecondaryFixed, modifier = Modifier.size(20.dp))
@@ -319,7 +280,7 @@ fun SuggestedBreaksScreen(
                             )
                             Button(
                                 onClick = { viewModel.setLeaveBudget(suggestedBudget) },
-                                colors = ButtonDefaults.buttonColors(containerColor = TealPrimary),
+                                colors = actionButtonColors(),
                                 shape = CircleShape
                             ) {
                                 Text(stringResource(R.string.upsell_action, suggestedBudget), style = MaterialTheme.typography.labelMedium)
@@ -376,7 +337,8 @@ fun SuggestedBreaksScreen(
                                         color = TealPrimary
                                     )
                                     Text(
-                                        text = stringResource(R.string.loading_body, selectedCountry.localName(), selectedYear),
+                                        text = if (slow) stringResource(R.string.holiday_connection_slow)
+                                        else stringResource(R.string.loading_body, selectedCountry.localName(), selectedYear),
                                         style = MaterialTheme.typography.bodySmall,
                                         color = TextOnSurfaceVariant
                                     )
@@ -415,7 +377,9 @@ fun SuggestedBreaksScreen(
                             color = TealPrimary
                         )
                         Text(
-                            text = if (viewModel.seasonHasPassed(selectedSeason, selectedYear)) {
+                            text = if (dates != null) {
+                                stringResource(R.string.dates_empty)
+                            } else if (viewModel.seasonHasPassed(selectedSeason, selectedYear)) {
                                 stringResource(R.string.empty_season_passed, selectedYear, selectedYear + 1)
                             } else {
                                 pluralStringResource(R.plurals.empty_body, leaveBudget, leaveBudget, selectedCountry.localName())
@@ -433,13 +397,13 @@ fun SuggestedBreaksScreen(
                             Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                                 Text(stringResource(R.string.empty_tips_title), style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, color = TealPrimary)
                                 Text(stringResource(R.string.empty_tip_more_days, annualAllowance), style = MaterialTheme.typography.bodySmall, color = TextOnSurfaceVariant)
-                                Text(stringResource(R.string.empty_tip_flexible), style = MaterialTheme.typography.bodySmall, color = TextOnSurfaceVariant)
+                                if (dates == null) Text(stringResource(R.string.empty_tip_flexible), style = MaterialTheme.typography.bodySmall, color = TextOnSurfaceVariant)
                             }
                         }
 
                         Button(
                             onClick = { viewModel.resetFilters() },
-                            colors = ButtonDefaults.buttonColors(containerColor = TealPrimary),
+                            colors = actionButtonColors(),
                             shape = CircleShape
                         ) {
                             Icon(Icons.Default.RestartAlt, null, modifier = Modifier.size(18.dp))
@@ -449,8 +413,8 @@ fun SuggestedBreaksScreen(
                     }
                 }
 
-                UiStatus.ERROR -> item(key = "error") {
-                    // Error view: holidays always fall back offline, so this means the calculation failed
+                UiStatus.UNAVAILABLE, UiStatus.ERROR -> item(key = "error") {
+                    val unavailable = uiStatus == UiStatus.UNAVAILABLE
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -465,16 +429,17 @@ fun SuggestedBreaksScreen(
                                 .background(ErrorContainer),
                             contentAlignment = Alignment.Center
                         ) {
-                            Icon(Icons.Default.ErrorOutline, null, tint = OnErrorContainer, modifier = Modifier.size(36.dp))
+                            Icon(if (unavailable) Icons.Default.CloudOff else Icons.Default.ErrorOutline, null, tint = OnErrorContainer, modifier = Modifier.size(36.dp))
                         }
                         Text(
-                            text = stringResource(R.string.error_title),
+                            text = stringResource(if (unavailable) R.string.holidays_offline_empty_title else R.string.error_title),
                             style = MaterialTheme.typography.headlineLarge,
                             fontWeight = FontWeight.Bold,
                             color = TealPrimary
                         )
                         Text(
-                            text = stringResource(R.string.error_body),
+                            text = if (unavailable) stringResource(R.string.holidays_offline_empty_body, selectedCountry.localName())
+                                else stringResource(R.string.error_body),
                             style = MaterialTheme.typography.bodyMedium,
                             color = TextOnSurfaceVariant,
                             textAlign = androidx.compose.ui.text.style.TextAlign.Center
@@ -482,7 +447,7 @@ fun SuggestedBreaksScreen(
 
                         Button(
                             onClick = { viewModel.refresh() },
-                            colors = ButtonDefaults.buttonColors(containerColor = TealPrimary),
+                            colors = actionButtonColors(),
                             shape = CircleShape
                         ) {
                             Icon(Icons.Default.Refresh, null, modifier = Modifier.size(18.dp))
@@ -497,7 +462,7 @@ fun SuggestedBreaksScreen(
 }
 
 @Composable
-private fun SortChip(
+private fun RowScope.SortChip(
     label: String,
     icon: androidx.compose.ui.graphics.vector.ImageVector,
     isSelected: Boolean,
@@ -505,16 +470,17 @@ private fun SortChip(
 ) {
     Surface(
         modifier = Modifier
+            .weight(1f)
             .clip(CircleShape)
-            .clickable(onClick = onClick),
+            .selectable(selected = isSelected, onClick = onClick),
         color = if (isSelected) SelectedFill else SurfaceLowest,
         border = if (isSelected) null else BorderStroke(1.dp, CardBorder),
         shape = CircleShape
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+            modifier = Modifier.padding(horizontal = 5.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(6.dp)
+            horizontalArrangement = Arrangement.spacedBy(5.dp, Alignment.CenterHorizontally)
         ) {
             Icon(
                 imageVector = icon,
@@ -535,10 +501,12 @@ private fun SortChip(
 @Composable
 private fun OpportunityFeedCard(
     opportunity: Opportunity,
+    badge: String,
     onViewPlan: () -> Unit,
     onToggleBookmark: () -> Unit
 ) {
     Card(
+        onClick = onViewPlan,
         colors = CardDefaults.cardColors(containerColor = SurfaceLowest),
         shape = RoundedCornerShape(16.dp),
         border = BorderStroke(1.dp, CardBorder),
@@ -553,15 +521,14 @@ private fun OpportunityFeedCard(
             // Category badge only: the numbers are in the stats row below
             Row(
                 modifier = Modifier
-                    .clip(CircleShape)
-                    .background(AmberSecondaryContainer)
+                    .background(AmberSecondaryContainer, CircleShape)
                     .padding(horizontal = 10.dp, vertical = 4.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(4.dp)
             ) {
                 Icon(Icons.Default.AutoAwesome, null, tint = AmberOnSecondaryContainer, modifier = Modifier.size(14.dp))
                 Text(
-                    text = opportunity.badgeTitle(),
+                    text = badge,
                     style = MaterialTheme.typography.labelSmall,
                     fontWeight = FontWeight.Bold,
                     color = AmberOnSecondaryContainer,
@@ -572,7 +539,7 @@ private fun OpportunityFeedCard(
             // Title & Dates
             Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(
-                    text = opportunity.dateRangeText(),
+                    text = opportunity.suggestionDates(),
                     style = MaterialTheme.typography.headlineMedium,
                     fontWeight = FontWeight.Bold,
                     color = TealPrimary
@@ -584,20 +551,21 @@ private fun OpportunityFeedCard(
                 )
             }
 
-            // Stats Micro-Grid
-            Row(
+            // Wrap at larger font scales rather than clipping the last statistic.
+            FlowRow(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clip(RoundedCornerShape(10.dp))
-                    .background(SurfaceContainerLow)
+                    .background(SurfaceContainerLow, RoundedCornerShape(10.dp))
                     .padding(vertical = 10.dp),
-                horizontalArrangement = Arrangement.SpaceAround
+                horizontalArrangement = Arrangement.SpaceAround,
+                itemVerticalAlignment = Alignment.Bottom,
+                verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 StatColumn(number = "${opportunity.totalDays}", label = stringResource(R.string.stat_total_days), color = TealPrimary)
                 StatColumn(number = "${opportunity.leaveDays}", label = stringResource(R.string.stat_annual_leave), color = AmberSecondary)
-                StatColumn(number = "${opportunity.publicHolidaysCount}", label = stringResource(R.string.stat_public_holidays), color = TealPrimaryContainer)
+                StatColumn(secondary = true, number = "${opportunity.publicHolidaysCount}", label = stringResource(R.string.stat_public_holidays), color = TealPrimaryContainer)
                 // Gain in a quiet colour: useful context, not a headline
-                StatColumn(number = stringResource(R.string.stat_gain_value, opportunity.gainPercent), label = stringResource(R.string.stat_gain), color = TextOnSurfaceVariant)
+                StatColumn(secondary = true, number = stringResource(R.string.stat_gain_value, opportunity.gainPercent), label = stringResource(R.string.stat_gain), color = TextOnSurfaceVariant)
             }
 
             // Included Holidays Tags
@@ -617,13 +585,12 @@ private fun OpportunityFeedCard(
                     opportunity.includedHolidayLabels().forEach { hName ->
                         Row(
                             modifier = Modifier
-                                .clip(CircleShape)
-                                .background(AmberSecondaryFixed)
+                                .background(AmberSecondaryFixed, CircleShape)
                                 .padding(horizontal = 8.dp, vertical = 3.dp),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(4.dp)
                         ) {
-                            Box(modifier = Modifier.size(5.dp).clip(CircleShape).background(AmberSecondary))
+                            Box(modifier = Modifier.size(5.dp).background(AmberSecondary, CircleShape))
                             Text(
                                 text = hName,
                                 style = MaterialTheme.typography.labelSmall,
@@ -648,7 +615,7 @@ private fun OpportunityFeedCard(
                     modifier = Modifier
                         .weight(1f)
                         .height(46.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = TealPrimary),
+                    colors = actionButtonColors(),
                     shape = CircleShape
                 ) {
                     Row(
@@ -670,6 +637,7 @@ private fun OpportunityFeedCard(
                     Icon(
                         imageVector = if (opportunity.isSaved) Icons.Default.Bookmark else Icons.Default.BookmarkBorder,
                         contentDescription = stringResource(if (opportunity.isSaved) R.string.cd_remove_saved else R.string.cd_save_plan),
+                        modifier = bookmarkMotion(opportunity.id, opportunity.isSaved),
                         tint = if (opportunity.isSaved) AmberSecondary else TealPrimary
                     )
                 }
@@ -678,27 +646,27 @@ private fun OpportunityFeedCard(
     }
 }
 
-/** One fixed-height pill in the search summary, so pills with and without a flag line up. */
+/** Align the summary pills while allowing larger system fonts. */
 @Composable
 private fun SummaryPill(background: Color, content: @Composable RowScope.() -> Unit) {
     Row(
         modifier = Modifier
-            .height(26.dp)
-            .clip(CircleShape)
-            .background(background)
-            .padding(horizontal = 10.dp),
+            .heightIn(min = 26.dp)
+            .background(background, CircleShape)
+            .padding(horizontal = 7.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(4.dp),
-        content = content
-    )
+    ) {
+        ProvideTextStyle(MaterialTheme.typography.labelSmall) { content() }
+    }
 }
 
 @Composable
-private fun StatColumn(number: String, label: String, color: Color) {
+private fun StatColumn(number: String, label: String, color: Color, secondary: Boolean = false) {
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
         Text(
             text = number,
-            style = MaterialTheme.typography.headlineLarge,
+            style = if (secondary) MaterialTheme.typography.headlineMedium else MaterialTheme.typography.headlineLarge,
             fontWeight = FontWeight.ExtraBold,
             color = color
         )

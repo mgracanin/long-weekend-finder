@@ -1,14 +1,16 @@
 package com.longweekend.optimizer.viewmodel
 
 import androidx.lifecycle.ViewModel
-import androidx.lifecycle.ViewModelProvider.AndroidViewModelFactory.Companion.APPLICATION_KEY
+import android.app.Application
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.longweekend.optimizer.model.Country
 import com.longweekend.optimizer.model.Opportunity
 import com.longweekend.optimizer.model.PublicHoliday
+import com.longweekend.optimizer.model.SearchDates
 import com.longweekend.optimizer.model.SavedPlan
+import com.longweekend.optimizer.model.plannedDates
 import com.longweekend.optimizer.model.WorkWeek
 import com.longweekend.optimizer.optimizer.HolidayBridgeOptimizer
 import com.longweekend.optimizer.repository.HolidayDataStatus
@@ -39,6 +41,7 @@ enum class UiStatus {
     RESULTS,
     LOADING,
     EMPTY,
+    UNAVAILABLE,
     ERROR
 }
 
@@ -65,6 +68,9 @@ class MainViewModel(
     val defaultLeaveBudget: StateFlow<Int> = settings.defaultLeaveBudget
     val onboardingDone: StateFlow<Boolean> = settings.onboardingDone
     val firstWorkday: StateFlow<DayOfWeek> = settings.firstWorkday
+    val holidayList = settings.holidayList
+    fun setHolidayList(enabled: Boolean) = settings.setHolidayList(enabled)
+
     val themeMode: StateFlow<ThemeMode> = settings.themeMode
 
     val defaultCountry: StateFlow<Country> = settings.defaultCountryCode
@@ -80,6 +86,9 @@ class MainViewModel(
     private val _leaveBudget = MutableStateFlow(settings.defaultLeaveBudget.value)
     val leaveBudget: StateFlow<Int> = _leaveBudget.asStateFlow()
 
+    private val _searchDates = MutableStateFlow<SearchDates?>(null)
+    val searchDates = _searchDates.asStateFlow()
+
     private val _selectedSeason = MutableStateFlow("any")
     val selectedSeason: StateFlow<String> = _selectedSeason.asStateFlow()
 
@@ -88,6 +97,13 @@ class MainViewModel(
 
     private val _uiStatus = MutableStateFlow(UiStatus.LOADING)
     val uiStatus: StateFlow<UiStatus> = _uiStatus.asStateFlow()
+
+    private val _slowSearch = MutableStateFlow(false)
+    val slowSearch = _slowSearch.asStateFlow()
+
+    // Breaks can also depend on next January. The calendar and PDF use only the selected year.
+    private val _offlineSearch = MutableStateFlow(false)
+    val offlineSearch = _offlineSearch.asStateFlow()
 
     private val _isOfflineData = MutableStateFlow(false)
     val isOfflineData: StateFlow<Boolean> = _isOfflineData.asStateFlow()
@@ -101,12 +117,16 @@ class MainViewModel(
     val opportunities: StateFlow<List<Opportunity>> = _opportunities.asStateFlow()
 
     /**
-     * The most efficient breaks for the current search, shown as "Top picks" on Discover.
+     * Lead with the longest break, then show efficient alternatives in different periods.
      * Overlapping breaks (e.g. 31 Dec–10 Jan vs 1 Jan–11 Jan) are skipped so picks stay distinct.
      */
     val topPicks: StateFlow<List<Opportunity>> = _opportunities
         .map { list ->
-            list.sortedWith(compareByDescending<Opportunity> { it.efficiency }.thenByDescending { it.totalDays })
+            val longest = list.maxWithOrNull(
+                compareBy<Opportunity> { it.totalDays }.thenByDescending { it.leaveDays }.thenByDescending { it.startDate }
+            )
+            list.sortedWith(compareByDescending<Opportunity> { it == longest }
+                .thenByDescending { it.efficiency }.thenByDescending { it.totalDays }.thenBy { it.startDate })
                 .fold(mutableListOf<Opportunity>()) { picks, opp ->
                     val overlaps = picks.any { !opp.startDate.isAfter(it.endDate) && !opp.endDate.isBefore(it.startDate) }
                     if (!overlaps && picks.size < TOP_PICKS_COUNT) picks.add(opp)
@@ -136,7 +156,7 @@ class MainViewModel(
             repository.holidaysChanged.collect { (code, year) ->
                 // A background update changed holidays this search uses; redo it without a loading state
                 val selectedYear = _selectedYear.value
-                if (code == _selectedCountry.value.countryCode && (year == selectedYear || year == selectedYear + 1)) {
+                if (code == _selectedCountry.value.countryCode && year in searchYears(selectedYear)) {
                     searchBreaks(quiet = true)
                 }
             }
@@ -178,7 +198,9 @@ class MainViewModel(
 
     fun setYear(year: Int) {
         if (year == _selectedYear.value) return
+        _searchDates.value = null
         _selectedYear.value = year
+        if (seasonHasPassed(_selectedSeason.value, year)) _selectedSeason.value = "any"
         searchBreaks()
     }
 
@@ -190,8 +212,28 @@ class MainViewModel(
     }
 
     fun setSeason(season: String) {
-        if (season == _selectedSeason.value) return
-        _selectedSeason.value = season
+        setFilters(leaveBudget.value, season)
+    }
+
+    fun setFilters(
+        budget: Int,
+        season: String,
+        country: Country = _selectedCountry.value,
+        year: Int = _selectedYear.value,
+        dates: SearchDates? = null
+    ) {
+        val days = budget.coerceIn(1, annualAllowance.value)
+        val startYear = dates?.start?.year ?: year
+        val period = if (dates == null) season else "any"
+        if (period == _selectedSeason.value && dates == _searchDates.value &&
+            days == _leaveBudget.value && country == _selectedCountry.value &&
+            startYear == _selectedYear.value
+        ) return
+        _selectedCountry.value = country
+        _selectedYear.value = startYear
+        _leaveBudget.value = days
+        _selectedSeason.value = period
+        _searchDates.value = dates
         searchBreaks()
     }
 
@@ -212,11 +254,13 @@ class MainViewModel(
     }
 
     fun resetProfile() {
-        settings.setDefaultCountryCode(SettingsRepository.deviceCountryCode())
+        val code = SettingsRepository.deviceCountryCode()
+        settings.setDefaultCountryCode(code)
         settings.setAnnualAllowance(SettingsRepository.DEFAULT_ANNUAL_ALLOWANCE)
         settings.setDefaultLeaveBudget(SettingsRepository.DEFAULT_LEAVE_BUDGET)
-        settings.setFirstWorkday(WorkWeek.defaultFor(SettingsRepository.deviceCountryCode()))
-        _selectedCountry.value = defaultCountry.value
+        settings.setFirstWorkday(WorkWeek.defaultFor(code))
+        // The derived defaultCountry flow may still hold the previous country here.
+        _selectedCountry.value = countryFor(code)
         _leaveBudget.value = defaultLeaveBudget.value
         searchBreaks()
         prefetchHomeCountry()
@@ -234,6 +278,7 @@ class MainViewModel(
     }
 
     fun resetFilters() {
+        _searchDates.value = null
         _selectedSeason.value = "any"
         _leaveBudget.value = defaultLeaveBudget.value
         searchBreaks()
@@ -244,12 +289,41 @@ class MainViewModel(
         searchBreaks(forceRefresh = true)
     }
 
+    private var networkObserved = false
+    private var lastNetwork: Long? = null
+
+    fun onNetworkChanged(handle: Long?) {
+        val restored = networkObserved && handle != null && handle != lastNetwork
+        lastNetwork = handle
+        networkObserved = true
+        if (!restored) return
+
+        val pending = searchJob
+        viewModelScope.launch {
+            pending?.join()
+            if (lastNetwork != handle) return@launch
+            repository.invalidateFallbacks()
+            if (pending === searchJob && _offlineSearch.value) {
+                searchBreaks(quiet = _uiStatus.value == UiStatus.RESULTS)
+            }
+        }
+    }
+
     fun selectOpportunity(opp: Opportunity) {
         _selectedOpportunity.value = opp
     }
 
     fun toggleSavePlan(opp: Opportunity, checkedStates: List<Boolean>? = null) {
         val isNowSaved = savedPlansRepository.toggleSavePlan(opp, checkedStates)
+        syncSaved(opp, isNowSaved)
+    }
+
+    fun restoreSavedPlan(plan: com.longweekend.optimizer.model.SavedPlan) {
+        savedPlansRepository.restore(plan)
+        syncSaved(plan.opportunity, true)
+    }
+
+    private fun syncSaved(opp: Opportunity, isNowSaved: Boolean) {
         _opportunities.value = _opportunities.value.map {
             if (it.id == opp.id) it.copy(isSaved = isNowSaved) else it
         }
@@ -258,27 +332,47 @@ class MainViewModel(
         }
     }
 
+    fun setPlanned(id: String, planned: Boolean) = savedPlansRepository.setPlanned(id, planned)
+
     fun updateChecklistItem(oppId: String, index: Int, isChecked: Boolean) {
         savedPlansRepository.updateChecklistItem(oppId, index, isChecked)
     }
 
     /** True when every start date [season] allows in [year] is already behind us. */
-    fun seasonHasPassed(season: String, year: Int): Boolean {
+    fun seasonHasPassed(season: String, year: Int, today: LocalDate = LocalDate.now()): Boolean {
         val lastMonth = when (season) {
             "spring" -> 5
             "summer" -> 8
             "autumn" -> 11
-            else -> return false
+            else -> season.toIntOrNull() ?: return false
         }
-        val today = LocalDate.now()
         return year == today.year && today.monthValue > lastMonth
     }
 
-    /** Finishes the welcome screens, applying the country and allowance picked there. */
+    /** Preview the exact search Discover will use. Back can still edit both settings. */
+    fun previewOnboarding(country: Country, allowance: Int) {
+        val budget = minOf(defaultLeaveBudget.value, allowance.coerceIn(SettingsRepository.ALLOWANCE_RANGE))
+        if (_selectedCountry.value == country && _leaveBudget.value == budget &&
+            _searchDates.value == null && _selectedSeason.value == "any" && _selectedYear.value == currentYear) return
+        _selectedCountry.value = country
+        _leaveBudget.value = budget
+        _searchDates.value = null
+        _selectedSeason.value = "any"
+        _selectedYear.value = currentYear
+        searchBreaks()
+    }
+
+    private fun onboardingWorkday(country: Country): DayOfWeek =
+        if (country.countryCode == settings.defaultCountryCode.value) firstWorkday.value
+        else WorkWeek.defaultFor(country.countryCode)
+
     fun completeOnboarding(country: Country, allowance: Int) {
+        previewOnboarding(country, allowance)
         settings.setAnnualAllowance(allowance)
-        setDefaultCountry(country)
+        settings.setFirstWorkday(onboardingWorkday(country))
+        settings.setDefaultCountryCode(country.countryCode)
         settings.setOnboardingDone(true)
+        prefetchHomeCountry()
     }
 
     fun showOnboardingAgain() {
@@ -294,7 +388,10 @@ class MainViewModel(
 
     /** Leave days already committed in saved plans for [year]. */
     fun plannedLeaveDays(plans: List<SavedPlan>, year: Int): Int =
-        plans.filter { it.opportunity.startDate.year == year }.sumOf { it.opportunity.leaveDays }
+        plans.plannedDates(year).size
+
+    // An unrestricted December break may continue into January.
+    private fun searchYears(year: Int) = _searchDates.value?.years ?: (year..year + 1)
 
     /** [quiet] keeps the current results on screen while recalculating, instead of a loading state. */
     private fun searchBreaks(forceRefresh: Boolean = false, quiet: Boolean = false) {
@@ -307,33 +404,57 @@ class MainViewModel(
             holidaysKey = key
         }
         searchJob = viewModelScope.launch {
+            _slowSearch.value = false
             if (!quiet) _uiStatus.value = UiStatus.LOADING
             val startedAt = System.currentTimeMillis()
             try {
                 val country = _selectedCountry.value
                 val year = _selectedYear.value
-                // Next year's holidays are needed for breaks that run past 31 December
-                val (result, nextYear) = coroutineScope {
-                    val current = async { repository.fetchHolidays(country.countryCode, year, forceRefresh) }
-                    val next = async { repository.fetchHolidays(country.countryCode, year + 1, forceRefresh) }
-                    current.await() to next.await()
+                val dates = _searchDates.value
+                val calendars = coroutineScope {
+                    val requests = searchYears(year).associateWith { requestedYear ->
+                        async { repository.fetchHolidays(country.countryCode, requestedYear, forceRefresh) }
+                    }
+                    val notice = launch {
+                        delay(3_000)
+                        _slowSearch.value = true
+                    }
+                    try {
+                        requests.mapValues { it.value.await() }
+                    } finally {
+                        notice.cancel()
+                        _slowSearch.value = false
+                    }
+                }
+                val result = calendars.getValue(year)
+                val missing = calendars.filterValues { it.isOffline && it.holidays.isEmpty() }.keys
+                if (year in missing) {
+                    _holidays.value = emptyList()
+                    _opportunities.value = emptyList()
+                    _isOfflineData.value = true
+                    _offlineSearch.value = true
+                    _uiStatus.value = UiStatus.UNAVAILABLE
+                    return@launch
                 }
 
-                val generated = withContext(computeDispatcher) {
-                    HolidayBridgeOptimizer.generateOpportunities(
-                        holidays = result.holidays + nextYear.holidays,
+                val bookable = withContext(computeDispatcher) {
+                    val generated = HolidayBridgeOptimizer.generateOpportunities(
+                        holidays = calendars.values.flatMap { it.holidays },
+                        dates = dates,
                         year = year,
                         leaveBudget = _leaveBudget.value,
                         seasonFilter = _selectedSeason.value,
-                        weekend = WorkWeek.weekend(firstWorkday.value)
+                        weekend = WorkWeek.weekend(if (onboardingDone.value) firstWorkday.value else onboardingWorkday(country))
                     )
+                    val today = LocalDate.now()
+                    generated.mapNotNull { opp ->
+                        // Do not infer a cross-year leave budget from missing January dates.
+                        if (opp.startDate.year in missing || opp.endDate.year in missing) return@mapNotNull null
+                        if (!opp.startDate.isAfter(today)) return@mapNotNull null
+                        // Same dates in two countries are different plans.
+                        opp.copy(id = "${country.countryCode}_${opp.id}", countryCode = country.countryCode, countryName = country.name)
+                    }
                 }
-
-                // Breaks that have already started this year can no longer be booked
-                val today = LocalDate.now()
-                val bookable = (if (year == today.year) generated.filter { it.startDate.isAfter(today) } else generated)
-                    // Same dates in two countries are different plans; ids must not collide
-                    .map { it.copy(id = "${country.countryCode}_${it.id}", countryCode = country.countryCode, countryName = country.name) }
 
                 if (forceRefresh) {
                     // Keep the loading state on screen long enough to be noticed
@@ -341,10 +462,13 @@ class MainViewModel(
                 }
 
                 _isOfflineData.value = result.isOffline
+                _offlineSearch.value = calendars.values.any { it.isOffline }
                 _holidays.value = result.holidays
                     .distinctBy { it.date to it.name }
                     .sortedBy { it.date }
-                _opportunities.value = sorted(bookable.map { it.copy(isSaved = savedPlansRepository.isPlanSaved(it.id)) })
+                // Read the latest bookmarks after the search, including any edits made while it ran.
+                val savedIds = savedPlans.value.mapTo(hashSetOf()) { it.opportunity.id }
+                _opportunities.value = sorted(bookable.map { if (it.id in savedIds) it.copy(isSaved = true) else it })
                 _uiStatus.value = if (bookable.isEmpty()) UiStatus.EMPTY else UiStatus.RESULTS
             } catch (e: CancellationException) {
                 throw e
@@ -366,14 +490,13 @@ class MainViewModel(
     )
 
     companion object {
-        val Factory = viewModelFactory {
-            initializer {
-                val app = checkNotNull(this[APPLICATION_KEY])
-                MainViewModel(
-                    HolidayRepository.getInstance(app),
-                    SavedPlansRepository.getInstance(app),
-                    SettingsRepository.getInstance(app)
-                )
+        // Open preferences, decode saved plans and construct the HTTP client off the UI thread.
+        suspend fun factory(app: Application) = withContext(Dispatchers.IO) {
+            val settings = SettingsRepository.getInstance(app)
+            val saved = SavedPlansRepository.getInstance(app)
+            val holidays = HolidayRepository.getInstance(app)
+            viewModelFactory {
+                initializer { MainViewModel(holidays, saved, settings) }
             }
         }
 

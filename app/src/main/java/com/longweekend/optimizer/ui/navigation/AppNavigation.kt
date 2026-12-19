@@ -1,5 +1,12 @@
 package com.longweekend.optimizer.ui.navigation
 
+import androidx.compose.animation.AnimatedContentTransitionScope
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -20,12 +27,16 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.compose.*
 import androidx.compose.ui.res.stringResource
@@ -50,25 +61,44 @@ sealed class Screen(val route: String) {
     object Holidays : Screen("holidays")
 }
 
+private fun bottomTab(route: String?): Screen? = when (route) {
+    Screen.Discover.route, Screen.Suggested.route -> Screen.Discover
+    Screen.Holidays.route -> Screen.Holidays
+    Screen.Saved.route -> Screen.Saved
+    else -> null
+}
+
+internal fun isTabSwitch(from: String?, to: String?): Boolean {
+    val source = bottomTab(from) ?: return false
+    val target = bottomTab(to) ?: return false
+    return source != target
+}
+
+private fun AnimatedContentTransitionScope<NavBackStackEntry>.switchesTabs() =
+    isTabSwitch(initialState.destination.route, targetState.destination.route)
+
 @Composable
 fun AppNavigation(
     viewModel: MainViewModel
 ) {
     val onboardingDone by viewModel.onboardingDone.collectAsStateWithLifecycle()
+    var showFirstPlan by remember { mutableStateOf(false) }
     if (!onboardingDone) {
-        OnboardingScreen(viewModel = viewModel)
+        OnboardingScreen(viewModel) { plan ->
+            viewModel.selectOpportunity(plan)
+            showFirstPlan = true
+        }
         return
     }
 
+    val direction = if (LocalLayoutDirection.current == LayoutDirection.Rtl) -1 else 1
     val navController = rememberNavController()
-    val navBackStackEntry by navController.currentBackStackEntryAsState()
-    val currentRoute = navBackStackEntry?.destination?.route
-    val savedPlans by viewModel.savedPlans.collectAsStateWithLifecycle()
-    val selectedOpportunity by viewModel.selectedOpportunity.collectAsStateWithLifecycle()
-
-    // Suggestions belong to the Discover tab, so the bar stays; plan details and settings are focused screens
-    val showBottomBar = currentRoute in listOf(Screen.Discover.route, Screen.Suggested.route, Screen.Holidays.route, Screen.Saved.route)
-
+    LaunchedEffect(showFirstPlan) {
+        if (showFirstPlan) {
+            navController.navigate(Screen.Detail.route)
+            showFirstPlan = false
+        }
+    }
     // Switching tabs keeps each tab's place; tapping the tab you're on goes back to its start
     val openTab: (String, Boolean) -> Unit = { route, isCurrent ->
         if (isCurrent) {
@@ -93,10 +123,15 @@ fun AppNavigation(
     }
 
     Scaffold(
+        // Each destination already paints its own opaque surface.
+        containerColor = androidx.compose.ui.graphics.Color.Transparent,
+        contentColor = TextOnSurface,
         // Each screen's top bar pads for the status bar itself; this scaffold only handles the bottom
         contentWindowInsets = WindowInsets.navigationBars,
         bottomBar = {
-            if (showBottomBar) {
+            val entry by navController.currentBackStackEntryAsState()
+            val tab = bottomTab(entry?.destination?.route)
+            if (tab != null) {
                 // Flat bar with a hairline on top, matching the cards
                 val divider = CardBorder
                 NavigationBar(
@@ -106,7 +141,7 @@ fun AppNavigation(
                         drawLine(divider, Offset(0f, 0f), Offset(size.width, 0f), 1.dp.toPx())
                     }
                 ) {
-                    val isDiscover = currentRoute == Screen.Discover.route || currentRoute == Screen.Suggested.route
+                    val isDiscover = tab == Screen.Discover
                     NavigationBarItem(
                         selected = isDiscover,
                         onClick = { openTab(Screen.Discover.route, isDiscover) },
@@ -129,7 +164,7 @@ fun AppNavigation(
                         )
                     )
 
-                    val isHolidays = currentRoute == Screen.Holidays.route
+                    val isHolidays = tab == Screen.Holidays
                     NavigationBarItem(
                         selected = isHolidays,
                         onClick = { openTab(Screen.Holidays.route, isHolidays) },
@@ -152,13 +187,14 @@ fun AppNavigation(
                         )
                     )
 
-                    val isSaved = currentRoute == Screen.Saved.route
+                    val isSaved = tab == Screen.Saved
                     NavigationBarItem(
                         selected = isSaved,
                         onClick = { openTab(Screen.Saved.route, isSaved) },
                         icon = {
                             BadgedBox(
                                 badge = {
+                                    val savedPlans by viewModel.savedPlans.collectAsStateWithLifecycle()
                                     if (savedPlans.isNotEmpty()) {
                                         Badge(
                                             containerColor = AmberSecondary,
@@ -198,15 +234,25 @@ fun AppNavigation(
             modifier = Modifier
                 .padding(innerPadding)
                 .consumeWindowInsets(innerPadding),
-            // The library default is a 700 ms crossfade, which makes every tap feel sluggish
-            enterTransition = { fadeIn(tween(SCREEN_FADE_IN_MS)) },
-            exitTransition = { fadeOut(tween(SCREEN_FADE_OUT_MS)) },
-            popEnterTransition = { fadeIn(tween(SCREEN_FADE_IN_MS)) },
-            popExitTransition = { fadeOut(tween(SCREEN_FADE_OUT_MS)) }
+            // The bar animates selection. Avoid compositing two full screens on a tab switch.
+            // NavHost uses these same transitions for pops unless a destination overrides them.
+            enterTransition = {
+                // Only the detail screen animates over its parent, including on Back.
+                if (switchesTabs() || initialState.destination.route == Screen.Detail.route) {
+                    EnterTransition.None
+                } else fadeIn(tween(SCREEN_FADE_IN_MS))
+            },
+            exitTransition = {
+                if (switchesTabs() || targetState.destination.route == Screen.Detail.route) {
+                    ExitTransition.None
+                } else fadeOut(tween(SCREEN_FADE_OUT_MS))
+            }
         ) {
             composable(Screen.Discover.route) {
                 FindABreakScreen(
                     viewModel = viewModel,
+                    onHolidays = { openTab(Screen.Holidays.route, false) },
+                    onSaved = { openTab(Screen.Saved.route, false) },
                     onNavigateToSuggested = {
                         navController.navigate(Screen.Suggested.route)
                     },
@@ -226,11 +272,19 @@ fun AppNavigation(
                 )
             }
 
-            composable(Screen.Detail.route) {
-                val opp = selectedOpportunity
-                if (opp != null) {
+            composable(
+                Screen.Detail.route,
+                enterTransition = {
+                    fadeIn(tween(110)) + slideInHorizontally(tween(200)) { direction * it / 28 }
+                },
+                popExitTransition = {
+                    fadeOut(tween(140)) + slideOutHorizontally(tween(150)) { direction * it / 28 }
+                }
+            ) {
+                val opportunity = viewModel.selectedOpportunity.collectAsStateWithLifecycle().value
+                if (opportunity != null) {
                     PlanDetailsScreen(
-                        opportunity = opp,
+                        opportunity = opportunity,
                         viewModel = viewModel,
                         onNavigateBack = {
                             navController.popBackStack()
@@ -246,6 +300,7 @@ fun AppNavigation(
             composable(Screen.Holidays.route) {
                 HolidayCalendarScreen(
                     viewModel = viewModel,
+                    onOpenPlan = openDetail,
                     onNavigateToProfile = openProfile
                 )
             }
@@ -276,5 +331,5 @@ fun AppNavigation(
     }
 }
 
-private const val SCREEN_FADE_IN_MS = 220
-private const val SCREEN_FADE_OUT_MS = 120
+private const val SCREEN_FADE_IN_MS = 150
+private const val SCREEN_FADE_OUT_MS = 100

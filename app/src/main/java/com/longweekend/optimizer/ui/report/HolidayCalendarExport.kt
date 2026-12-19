@@ -14,6 +14,9 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -98,7 +101,7 @@ fun holidayCalendar(
 fun Context.writeHolidayCalendar(calendar: HolidayCalendar): ReadyPdf {
     val file = pdfCacheFile(calendar.fileName)
     HolidayCalendarPdf.write(calendar, file)
-    return ReadyPdf(file, calendar.title)
+    return readyPdf(file, calendar.title)
 }
 
 /**
@@ -106,7 +109,7 @@ fun Context.writeHolidayCalendar(calendar: HolidayCalendar): ReadyPdf {
  * Shows nothing until they have loaded.
  */
 @Composable
-fun HolidayCalendarButton(viewModel: MainViewModel, modifier: Modifier = Modifier) {
+fun HolidayCalendarButton(viewModel: MainViewModel, modifier: Modifier = Modifier, compact: Boolean = false) {
     val country by viewModel.selectedCountry.collectAsStateWithLifecycle()
     val year by viewModel.selectedYear.collectAsStateWithLifecycle()
     val holidays by viewModel.holidays.collectAsStateWithLifecycle()
@@ -116,18 +119,25 @@ fun HolidayCalendarButton(viewModel: MainViewModel, modifier: Modifier = Modifie
     val yearHolidays = remember(holidays, year) { holidays.filter { it.date.startsWith("$year-") } }
     if (yearHolidays.isEmpty()) return
 
-    val calendar = holidayCalendar(country.countryCode, country.localName(), year, yearHolidays, firstWorkday, isOffline)
     val context = LocalContext.current
     val export = rememberPdfExport()
+    var requested by remember(country, year) { mutableStateOf(false) }
+    if (requested) {
+        val calendar = holidayCalendar(country.countryCode, country.localName(), year, yearHolidays, firstWorkday, isOffline)
+        LaunchedEffect(Unit) {
+            export.start { context.writeHolidayCalendar(calendar) }
+            requested = false
+        }
+    }
     PdfExportDialog(export)
     OutlinedButton(
-        onClick = { export.start { context.writeHolidayCalendar(calendar) } },
+        onClick = { requested = true },
         border = BorderStroke(1.dp, CardBorder),
         shape = CircleShape,
         modifier = modifier
     ) {
         Icon(Icons.Default.PictureAsPdf, contentDescription = null, tint = TealPrimary, modifier = Modifier.size(18.dp))
         Spacer(Modifier.width(8.dp))
-        Text(stringResource(R.string.calendar_action), color = TealPrimary, style = MaterialTheme.typography.labelLarge)
+        Text(if (compact) "PDF" else stringResource(R.string.calendar_action), color = TealPrimary, style = MaterialTheme.typography.labelLarge)
     }
 }

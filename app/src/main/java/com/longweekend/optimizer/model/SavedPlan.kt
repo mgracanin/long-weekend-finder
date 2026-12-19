@@ -19,5 +19,11 @@ data class ChecklistItem(
 data class SavedPlan(
     val opportunity: Opportunity,
     val checklistItems: List<ChecklistItem>,
-    val savedTimestamp: Long = System.currentTimeMillis()
+    val savedTimestamp: Long = System.currentTimeMillis(),
+    val planned: Boolean = false
 )
+
+/** A bookmarked alternative is not a commitment. Charge each date to its own calendar year. */
+fun List<SavedPlan>.plannedDates(year: Int): Set<LocalDate> =
+    asSequence().filter { it.planned }.flatMap { it.checklistItems.asSequence() }
+        .map { it.date }.filter { it.year == year }.toSet()

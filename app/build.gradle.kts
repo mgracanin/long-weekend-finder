@@ -21,8 +21,8 @@ android {
         applicationId = "com.longweekend.optimizer"
         minSdk = 26
         targetSdk = 36
-        versionCode = 11
-        versionName = "1.4.0"
+        versionCode = 12
+        versionName = "1.5.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables {
@@ -72,6 +72,16 @@ android {
     packaging {
         resources {
             excludes += "/META-INF/{AL2.0,LGPL2.1}"
+        }
+    }
+}
+
+// Keep the generator and benchmarks separate from installed builds and their user data.
+// Both variants run the same app classes, so the profile rules also apply to release.
+androidComponents {
+    onVariants { variant ->
+        if (variant.buildType in setOf("nonMinifiedRelease", "benchmarkRelease")) {
+            variant.applicationId.set("com.longweekend.optimizer.performance")
         }
     }
 }

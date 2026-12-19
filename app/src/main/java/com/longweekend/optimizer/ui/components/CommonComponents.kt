@@ -1,5 +1,6 @@
 package com.longweekend.optimizer.ui.components
 
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.material.icons.outlined.Settings
 import com.longweekend.optimizer.ui.text.shortWeekday
 import com.longweekend.optimizer.ui.text.badgeText
@@ -38,9 +39,10 @@ import java.time.LocalDate
 fun LongWeekendTopBar(
     title: String,
     subtitle: String?,
-    countryBadge: String,
+    countryBadge: String? = null,
     showBackButton: Boolean = false,
     onBackClick: () -> Unit = {},
+    action: (@Composable () -> Unit)? = null,
     onProfileClick: (() -> Unit)? = null
 ) {
     // A hairline under the bar instead of a shadow
@@ -62,6 +64,7 @@ fun LongWeekendTopBar(
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
             Row(
+                modifier = if (action != null) Modifier.weight(1f) else Modifier,
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
@@ -104,7 +107,7 @@ fun LongWeekendTopBar(
                             fontWeight = FontWeight.Bold,
                             color = TealPrimary
                         )
-                        Box(
+                        if (countryBadge != null) Box(
                             modifier = Modifier
                                 .clip(CircleShape)
                                 .background(AmberSecondaryFixed)
@@ -125,6 +128,7 @@ fun LongWeekendTopBar(
                 }
             }
 
+            action?.invoke()
             if (onProfileClick != null) {
                 IconButton(
                     onClick = onProfileClick,
@@ -199,8 +203,13 @@ fun DaysStepper(
         )
 
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            val progress = arrivalProgress(value, 140)
             Text(
                 text = "$value",
+                modifier = Modifier.graphicsLayer {
+                    translationY = 3.dp.toPx() * (1f - progress.value)
+                    alpha = .65f + .35f * progress.value
+                },
                 style = MaterialTheme.typography.displayLarge.copy(fontSize = 30.sp),
                 fontWeight = FontWeight.ExtraBold,
                 color = TealPrimary
@@ -272,70 +281,45 @@ fun BreakVisualizerStrip(
                 .horizontalScroll(rememberScrollState()),
             horizontalArrangement = Arrangement.spacedBy(4.dp)
         ) {
+            val weekdayStyle = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp)
+            val dateStyle = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.ExtraBold)
+            val badgeStyle = MaterialTheme.typography.labelSmall.copy(fontSize = 8.sp, fontWeight = FontWeight.Bold)
+            val tileShape = RoundedCornerShape(8.dp)
+            val badgeShape = RoundedCornerShape(3.dp)
             days.forEach { day ->
-                val (bg, textColor, badgeBg, badgeTextColor) = when (day.type) {
-                    DayType.WEEKEND -> Quad(
-                        SurfaceContainer,
-                        TextOnSurface,
-                        Color.Transparent,
-                        TextOnSurfaceVariant
-                    )
-                    DayType.PUBLIC_HOLIDAY -> Quad(
-                        AmberSecondaryContainer,
-                        AmberOnSecondaryContainer,
-                        AmberOnSecondaryContainer.copy(alpha = 0.15f),
-                        AmberOnSecondaryContainer
-                    )
-                    DayType.ANNUAL_LEAVE -> Quad(
-                        TealPrimaryFixed,
-                        TealPrimary,
-                        TealPrimary.copy(alpha = 0.15f),
-                        TealPrimary
-                    )
-                    DayType.WORKDAY -> Quad(
-                        SurfaceContainerLow,
-                        TextOnSurfaceVariant,
-                        Color.Transparent,
-                        TextOnSurfaceVariant
-                    )
-                }
-
-                Column(
-                    modifier = Modifier
-                        .width(36.dp)
-                        .clip(RoundedCornerShape(8.dp))
-                        .background(bg)
-                        .padding(vertical = 6.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.SpaceBetween
-                ) {
-                    Text(
-                        text = shortWeekday(day.date),
-                        style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
-                        color = textColor.copy(alpha = 0.8f)
-                    )
-                    Spacer(modifier = Modifier.height(2.dp))
-                    Text(
-                        text = "${day.date.dayOfMonth}",
-                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.ExtraBold),
-                        color = textColor
-                    )
-                    Spacer(modifier = Modifier.height(2.dp))
-                    Box(
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(3.dp))
-                            .background(badgeBg)
-                            .padding(horizontal = 3.dp, vertical = 1.dp)
-                    ) {
-                        Text(
-                            text = day.type.badgeText(),
-                            style = MaterialTheme.typography.labelSmall.copy(
-                                fontSize = 8.sp,
-                                fontWeight = FontWeight.Bold
-                            ),
-                            color = badgeTextColor
-                        )
+                val background: Color
+                val ink: Color
+                val badge: Color
+                val badgeInk: Color
+                when (day.type) {
+                    DayType.WEEKEND, DayType.WORKDAY -> {
+                        val weekend = day.type == DayType.WEEKEND
+                        background = if (weekend) SurfaceContainer else SurfaceContainerLow
+                        ink = if (weekend) TextOnSurface else TextOnSurfaceVariant
+                        badge = Color.Transparent
+                        badgeInk = TextOnSurfaceVariant
                     }
+                    DayType.PUBLIC_HOLIDAY, DayType.ANNUAL_LEAVE -> {
+                        val holiday = day.type == DayType.PUBLIC_HOLIDAY
+                        background = if (holiday) AmberSecondaryContainer else TealPrimaryFixed
+                        ink = if (holiday) AmberOnSecondaryContainer else TealPrimary
+                        badge = ink.copy(alpha = 0.15f)
+                        badgeInk = ink
+                    }
+                }
+                Column(
+                    modifier = Modifier.width(36.dp).background(background, tileShape).padding(vertical = 6.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(2.dp)
+                ) {
+                    Text(shortWeekday(day.date), style = weekdayStyle, color = ink.copy(alpha = 0.8f))
+                    Text(day.date.dayOfMonth.toString(), style = dateStyle, color = ink)
+                    Text(
+                        text = day.type.badgeText(),
+                        style = badgeStyle,
+                        color = badgeInk,
+                        modifier = Modifier.background(badge, badgeShape).padding(horizontal = 3.dp, vertical = 1.dp)
+                    )
                 }
             }
         }
@@ -375,8 +359,6 @@ private fun LegendDot(color: Color, label: String) {
         )
     }
 }
-
-data class Quad<A, B, C, D>(val first: A, val second: B, val third: C, val fourth: D)
 
 @Composable
 fun MetricBentoStrip(

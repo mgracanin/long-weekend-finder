@@ -11,7 +11,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 
 /**
- * Cold-start time until Discover shows results, without and with the Baseline Profile.
+ * Cold-start time to initial display with onboarding completed before the measured launch.
  * Run with `./gradlew :baselineprofile:connectedBenchmarkReleaseAndroidTest`.
  */
 @RunWith(AndroidJUnit4::class)
@@ -32,10 +32,18 @@ class StartupBenchmark {
         compilationMode = compilationMode,
         startupMode = StartupMode.COLD,
         iterations = 10,
-        setupBlock = { pressHome() }
+        setupBlock = {
+            if (iteration == 0) {
+                startActivityAndWait()
+                finishOnboardingIfShown()
+                waitForResults()
+            }
+            // The cold-start harness kills the process after this setup.
+            pressHome()
+        }
     ) {
+        // StartupTimingMetric ends at the initial frame. The navigation benchmark
+        // checks the results after loading, outside this cold-start measurement.
         startActivityAndWait()
-        finishOnboardingIfShown()
-        waitForResults()
     }
 }

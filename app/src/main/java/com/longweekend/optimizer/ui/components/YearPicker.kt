@@ -16,19 +16,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import com.longweekend.optimizer.R
 import com.longweekend.optimizer.model.Planning
 import com.longweekend.optimizer.ui.theme.*
 
-/**
- * The years leave can be planned for, all visible at once as one segmented strip: a single tap
- * picks a year, and "this" / "next" captions orient the user without reading the numbers.
- */
+/** The complete planning horizon, one tap per year. */
 @Composable
 fun YearPicker(
     selectedYear: Int,
@@ -51,11 +45,6 @@ fun YearPicker(
             Planning.years(currentYear).forEach { year ->
                 YearSegment(
                     year = year,
-                    caption = when (year) {
-                        currentYear -> stringResource(R.string.year_short_this)
-                        currentYear + 1 -> stringResource(R.string.year_short_next)
-                        else -> null
-                    },
                     selected = year == selectedYear,
                     onClick = { onYearSelected(year) },
                     modifier = Modifier.weight(1f)
@@ -68,7 +57,6 @@ fun YearPicker(
 @Composable
 private fun YearSegment(
     year: Int,
-    caption: String?,
     selected: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier
@@ -89,14 +77,6 @@ private fun YearSegment(
             style = MaterialTheme.typography.labelLarge,
             fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
             color = if (selected) OnSelectedFill else TextOnSurface,
-            maxLines = 1,
-            softWrap = false
-        )
-        // Every segment keeps the caption line, so the numbers stay on one baseline
-        Text(
-            text = caption ?: " ",
-            style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
-            color = if (selected) OnSelectedFill.copy(alpha = 0.8f) else TextOnSurfaceVariant,
             maxLines = 1,
             softWrap = false
         )

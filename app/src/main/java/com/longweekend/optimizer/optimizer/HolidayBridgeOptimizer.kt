@@ -4,6 +4,7 @@ import com.longweekend.optimizer.model.DayStripItem
 import com.longweekend.optimizer.model.DayType
 import com.longweekend.optimizer.model.Opportunity
 import com.longweekend.optimizer.model.PublicHoliday
+import com.longweekend.optimizer.model.SearchDates
 import com.longweekend.optimizer.model.WorkWeek
 import java.time.DayOfWeek
 import java.time.LocalDate
@@ -22,7 +23,8 @@ object HolidayBridgeOptimizer {
         year: Int,
         leaveBudget: Int,
         seasonFilter: String = "any",
-        weekend: Set<DayOfWeek> = WorkWeek.weekend(DayOfWeek.MONDAY)
+        weekend: Set<DayOfWeek> = WorkWeek.weekend(DayOfWeek.MONDAY),
+        dates: SearchDates? = null
     ): List<Opportunity> {
         fun isWeekend(date: LocalDate) = date.dayOfWeek in weekend
 
@@ -47,20 +49,25 @@ object HolidayBridgeOptimizer {
         val maxWindowDays = (leaveBudget + 11).coerceIn(MIN_WINDOW_DAYS, MAX_WINDOW_DAYS)
 
         for (holidayDate in holidayDates) {
-            if (holidayDate.year != year) continue
+            if (dates == null && holidayDate.year != year) continue
+            if (dates != null && holidayDate !in dates) continue
 
             for (windowDays in MIN_WINDOW_DAYS..maxWindowDays) {
                 for (offset in -(windowDays - 1)..0) {
                     val start = holidayDate.plusDays(offset.toLong())
                     val end = start.plusDays((windowDays - 1).toLong())
 
-                    // Breaks belong to the year they start in (that year's leave is spent)
-                    if (start.year != year) continue
+                    // Apply hard limits before ranking so a longer, out-of-range break
+                    // cannot displace a valid shorter alternative.
+                    if (dates != null) {
+                        if (start < dates.start || end > dates.end) continue
+                    } else if (start.year != year) continue
 
                     // Only maximal breaks: the days either side must be working days, otherwise
                     // the break could be extended for free (e.g. Sat–Thu around Easter Monday)
                     val isOff = { d: LocalDate -> isWeekend(d) || holidayMap.containsKey(d) }
-                    if (isOff(start.minusDays(1)) || isOff(end.plusDays(1))) continue
+                    if (start != dates?.start && isOff(start.minusDays(1))) continue
+                    if (end != dates?.end && isOff(end.plusDays(1))) continue
 
                     val intervalKey = Pair(start, end)
                     if (processedIntervals.contains(intervalKey)) continue
@@ -108,7 +115,8 @@ object HolidayBridgeOptimizer {
                         "spring" -> month in 3..5
                         "summer" -> month in 6..8
                         "autumn" -> month in 9..11
-                        else -> true
+                        "winter" -> month == 12 || month <= 2
+                        else -> seasonFilter.toIntOrNull()?.let { it == month } ?: true
                     }
                     if (!matchesSeason) continue
 

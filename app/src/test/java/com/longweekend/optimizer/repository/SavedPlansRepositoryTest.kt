@@ -23,7 +23,24 @@ class SavedPlansRepositoryTest {
     )
 
     /** A new repository over the same preferences, as after an app restart. */
-    private fun repository() = SavedPlansRepository(prefs)
+    private fun repository() = SavedPlansRepository(prefs) { it.run() }
+
+    @Test
+    fun queuedWritesKeepTheLatestChecklistAndUndoState() {
+        val tasks = ArrayDeque<Runnable>()
+        val repo = SavedPlansRepository(prefs, writer = { tasks.addLast(it) })
+        val opp = opportunities.first()
+        repo.toggleSavePlan(opp)
+        repo.setPlanned(opp.id, true)
+        repo.updateChecklistItem(opp.id, 0, true)
+        val snapshot = repo.savedPlans.value.single()
+        repo.toggleSavePlan(opp)
+        repo.restore(snapshot)
+        assertTrue(repository().savedPlans.value.isEmpty())
+        assertEquals(snapshot, repo.savedPlans.value.single())
+        while (tasks.isNotEmpty()) tasks.removeFirst().run()
+        assertEquals(snapshot, repository().savedPlans.value.single())
+    }
 
     @Test
     fun savedPlansAndTheirTicksSurviveARestart() {
@@ -44,6 +61,31 @@ class SavedPlansRepositoryTest {
         assertFalse("a second tap removes it", repository.toggleSavePlan(opportunity))
         assertFalse(repository.isPlanSaved(opportunity.id))
         assertTrue(repository().savedPlans.value.isEmpty())
+    }
+
+    @Test
+    fun undoRestoresPlannedStateAndChecklistWithoutDuplicatingThePlan() {
+        val repo = repository()
+        val opp = opportunities.first()
+        repo.toggleSavePlan(opp, listOf(true))
+        repo.setPlanned(opp.id, true)
+        val snapshot = repo.savedPlans.value.single()
+        repo.toggleSavePlan(opp)
+        repo.restore(snapshot)
+        repo.restore(snapshot)
+        assertEquals(snapshot, repository().savedPlans.value.single())
+    }
+
+    @Test
+    fun planningIsExplicitAndSurvivesRestart() {
+        val opp = opportunities.first()
+        val repo = repository()
+        repo.toggleSavePlan(opp)
+        assertFalse(repository().savedPlans.value.single().planned)
+        repo.setPlanned(opp.id, true)
+        assertTrue(repository().savedPlans.value.single().planned)
+        repo.setPlanned(opp.id, false)
+        assertFalse(repository().savedPlans.value.single().planned)
     }
 
     @Test

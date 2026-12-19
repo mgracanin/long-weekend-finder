@@ -34,6 +34,7 @@ class SettingsRepositoryTest {
             setDefaultLeaveBudget(7)
             setFirstWorkday(DayOfWeek.SUNDAY)
             setThemeMode(ThemeMode.OLED)
+            setHolidayList(true)
             setOnboardingDone(true)
         }
 
@@ -43,6 +44,7 @@ class SettingsRepositoryTest {
         assertEquals(7, restored.defaultLeaveBudget.value)
         assertEquals(DayOfWeek.SUNDAY, restored.firstWorkday.value)
         assertEquals(ThemeMode.OLED, restored.themeMode.value)
+        assertTrue(restored.holidayList.value)
         assertTrue(restored.onboardingDone.value)
     }
 

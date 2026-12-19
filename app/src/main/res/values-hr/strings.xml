@@ -95,7 +95,7 @@
     <string name="top_picks_title">Najpovoljnije prilike za odmor</string>
     <string name="top_picks_loading">Traženje najboljih kombinacija…</string>
     <string name="top_picks_error">Nije moguće prikazati prijedloge jer izračun nije uspio. Dodirnite radar iznad za ponovni pokušaj.</string>
-    <string name="top_picks_empty">Nijedna kombinacija ne odgovara odabranom broju dana i razdoblju. Pokušajte s više dana godišnjeg odmora ili odaberite „Bilo kada”.</string>
+    <string name="top_picks_empty">Nema odmora za odabrane filtre. Pokušajte s drugim mjesecom ili povećajte broj dana godišnjeg odmora.</string>
     <string name="take_get">Godišnji odmor: %1$d · Ukupan odmor: %2$d dana</string>
 
     <!-- Break texts -->
@@ -103,6 +103,8 @@
     <string name="badge_summer">LJETNI ODMOR • %d DANA</string>
     <string name="badge_one_day">ODLIČNA PRILIKA • SAMO 1 DAN GODIŠNJEG</string>
     <string name="badge_smart">PAMETNA KOMBINACIJA • %1$d → %2$d DANA</string>
+    <string name="badge_longest">NAJDULJI ODMOR</string>
+    <string name="badge_save_one">DAN GODIŠNJEG MANJE</string>
     <string name="badge_best_ratio_short">NAJBOLJI OMJER</string>
     <string name="badge_summer_short">LJETNI ODMOR</string>
     <string name="badge_one_day_short">ODLIČNA PRILIKA</string>
@@ -124,28 +126,18 @@
     <string name="pattern_month_year">LLLL yyyy.</string>
 
     <!-- Suggested breaks -->
-    <plurals name="summary_budget">
-        <item quantity="one">%d dan godišnjeg</item>
-        <item quantity="few">%d dana godišnjeg</item>
-        <item quantity="other">%d dana godišnjeg</item>
-    </plurals>
     <string name="summary_week_monday">pon–pet</string>
     <string name="action_edit">Uredi</string>
-    <plurals name="summary_optimising">
-        <item quantity="one">Izračun za najviše %d dan godišnjeg odmora</item>
-        <item quantity="few">Izračun za najviše %d dana godišnjeg odmora</item>
-        <item quantity="other">Izračun za najviše %d dana godišnjeg odmora</item>
-    </plurals>
-    <string name="offline_notice">Usluga za dohvaćanje blagdana trenutačno nije dostupna. Koristi se ugrađeni kalendar koji možda ne sadrži sve blagdane.</string>
+    <string name="offline_notice">Izvanmrežni kalendar · Neki datumi mogu nedostajati.</string>
     <string name="suggested_title">Prijedlozi za odmor</string>
     <plurals name="opportunities_count">
         <item quantity="one">%d prilika</item>
         <item quantity="few">%d prilike</item>
         <item quantity="other">%d prilika</item>
     </plurals>
-    <string name="sort_longest">Najdulji odmor</string>
-    <string name="sort_fewest">Najmanje dana godišnjeg odmora</string>
-    <string name="sort_upcoming">Najbliži datumi</string>
+    <string name="sort_longest">Najdulji</string>
+    <string name="sort_fewest">Manje dana</string>
+    <string name="sort_upcoming">Najbliži</string>
     <string name="disclaimer">Izračuni su okvirni i temelje se na podacima o blagdanima iz usluge Nager.Date. Prije konačnog planiranja provjerite službene datume i pravila svojeg poslodavca.</string>
     <string name="upsell_title">Želite još slobodnih dana?</string>
     <string name="upsell_body">Ako iskoristite %1$d od ukupno %2$d dana godišnjeg odmora, možete pronaći još prilika za produljeni odmor.</string>
@@ -243,7 +235,7 @@
     <string name="pdf_failed">PDF nije izrađen</string>
     <string name="report_title">Plan godišnjeg odmora za %1$d.</string>
     <string name="report_subtitle">%1$s · izrađeno %2$s</string>
-    <string name="report_tile_plans">Planovi</string>
+    <string name="report_tile_plans">Planirani odmori</string>
     <string name="report_tile_leave">Iskorišteni godišnji</string>
     <string name="report_tile_leave_value">%1$d / %2$d</string>
     <string name="report_tile_days_off">Ukupno slobodnih dana</string>
@@ -284,6 +276,11 @@
     <string name="action_view_full_plan">Pogledaj cijeli plan</string>
 
     <!-- Holidays -->
+    <string name="holiday_list">Popis</string>
+    <string name="holiday_national_summary">Državni blagdani: %1$d · Radnim danom: %2$d</string>
+    <string name="holiday_month_empty">Ovaj mjesec nema blagdana.</string>
+    <string name="holiday_past">Ovaj je blagdan prošao.</string>
+    <string name="holiday_no_plans">Za ovaj blagdan nema prijedloga prema trenutačnim filtrima na zaslonu Otkrij.</string>
     <string name="holidays_title">Blagdani</string>
     <string name="label_country">Država</string>
     <string name="label_year">Godina</string>
@@ -295,7 +292,7 @@
     <string name="holidays_empty_body">Nema podataka o blagdanima. Država: %1$s · Godina: %2$d.</string>
     <string name="holidays_offline">Izvanmrežni način rada: prikazuju se samo blagdani iz ugrađenog kalendara.</string>
     <string name="holidays_offline_empty_title">Kalendar nije dostupan</string>
-    <string name="holidays_offline_empty_body">Usluga za dohvaćanje blagdana nije dostupna, a ugrađeni kalendar ne postoji za odabranu državu (%1$s). Provjerite internetsku vezu i pokušajte ponovno.</string>
+    <string name="holidays_offline_empty_body">Za odabranu državu (%1$s) nema izvanmrežnih podataka o blagdanima. Provjerite vezu i pokušajte ponovno.</string>
     <string name="holidays_summary">Ukupno blagdana: %1$d · Radnim danom: %2$d</string>
     <string name="holidays_all_in_year">Svi blagdani u %d. godini</string>
     <string name="calendar_action">Kalendar blagdana (PDF)</string>
@@ -310,6 +307,19 @@
     <string name="tag_weekend">Vikend</string>
 
     <!-- Profile -->
+    <string name="settings_planning">Planiranje</string>
+    <string name="settings_annual">Godišnji odmor</string>
+    <string name="settings_per_year">Dana godišnje</string>
+    <string name="settings_per_plan">Dana po planu</string>
+    <string name="settings_week">Radni tjedan</string>
+    <string name="settings_personalisation">Personalizacija</string>
+    <string name="settings_data">Podaci i privatnost</string>
+    <string name="settings_current">Ažurno</string>
+    <string name="settings_reset">Vrati zadane postavke planiranja</string>
+    <string name="settings_reset_message">Želite li vratiti zadanu državu, radni tjedan, broj dana godišnjeg odmora i broj dana po planu? Spremljeni planovi, jezik i izgled ostaju isti.</string>
+    <string name="settings_usage">Prikaži planirani godišnji odmor</string>
+    <string name="settings_system">Sustav</string>
+    <string name="settings_oled">OLED</string>
     <string name="profile_title">Postavke</string>
     <string name="profile_subtitle">Profil, izgled i o aplikaciji</string>
     <string name="profile_heading">Vaš godišnji odmor</string>
@@ -322,11 +332,11 @@
     <string name="label_default_invest">Zadani broj dana godišnjeg za plan</string>
     <string name="label_default_invest_hint">Početna vrijednost na zaslonu „Otkrij”</string>
     <string name="label_planned">Planirani godišnji odmor za %d. godinu</string>
-    <string name="label_planned_hint">Dani godišnjeg odmora obuhvaćeni spremljenim planovima za %d. godinu</string>
+    <string name="label_planned_hint">Za %d. računaju se samo odmori označeni kao planirani u kartici Spremljeno. Svaki dan računa se jednom.</string>
     <string name="planned_progress">Planirano: %1$d od %2$d dana</string>
     <string name="planned_left">Preostalo dana: %d</string>
     <string name="planned_over">Prekoračenje broja dana: %d</string>
-    <string name="planned_warning">U spremljenim planovima predviđeno je više dana godišnjeg odmora nego što ih imate na raspolaganju.</string>
+    <string name="planned_warning">Planirali ste više dana godišnjeg odmora nego što imate na raspolaganju.</string>
     <string name="action_reset_defaults">Vrati zadane postavke</string>
     <string name="label_appearance">Izgled</string>
     <string name="label_appearance_hint">Prema postavci telefona ili uvijek svijetla odnosno tamna tema.</string>
@@ -366,11 +376,11 @@
     <!-- Onboarding -->
     <string name="onboarding_skip">Preskoči</string>
     <string name="onboarding_next">Dalje</string>
-    <string name="onboarding_start">Započni</string>
-    <string name="onboarding_1_title">Više odmora uz manje dana godišnjeg</string>
-    <string name="onboarding_1_body">Long Weekend pronalazi blagdane u odabranoj državi i pokazuje vam kako uz nekoliko dana godišnjeg odmora možete uživati u produljenom odmoru.</string>
-    <string name="onboarding_2_title">1 dan godišnjeg, 4 dana odmora</string>
-    <string name="onboarding_2_body">Blagdan pada u četvrtak? Uzmite petak kao dan godišnjeg odmora i imat ćete četiri slobodna dana zaredom. Long Weekend pronalazi takve prilike tijekom cijele godine i izdvaja najpovoljnije kombinacije.</string>
+    <string name="onboarding_start">Pronađi moj prvi odmor</string>
+    <string name="onboarding_1_title">Više odmora.\nManje godišnjeg.</string>
+    <string name="onboarding_1_body">Spojite blagdane i vikende u dulji odmor.</string>
+    <string name="onboarding_2_title">1 dan godišnjeg,\n4 dana odmora</string>
+    <string name="onboarding_2_body">Ako je četvrtak blagdan, uzmite petak slobodno i spojite blagdan s vikendom.</string>
     <string name="onboarding_3_title">Besplatna aplikacija otvorenog koda</string>
     <plurals name="onboarding_3_body">
         <item quantity="one">Za korištenje aplikacije nije potreban korisnički račun. Nema oglasa ni praćenja korisnika, a vaše postavke i spremljeni planovi spremaju se samo na telefonu i, ako je uključena, u vašoj Google sigurnosnoj kopiji. Podaci o blagdanima za %d državu preuzimaju se putem usluge Nager.Date.</item>
@@ -378,8 +388,8 @@
         <item quantity="other">Za korištenje aplikacije nije potreban korisnički račun. Nema oglasa ni praćenja korisnika, a vaše postavke i spremljeni planovi spremaju se samo na telefonu i, ako je uključena, u vašoj Google sigurnosnoj kopiji. Podaci o blagdanima za %d država preuzimaju se putem usluge Nager.Date.</item>
     </plurals>
 
-    <string name="onboarding_4_title">Spremni za planiranje odmora?</string>
-    <string name="onboarding_4_body">Odaberite državu i unesite broj dana plaćenog godišnjeg odmora koji imate na raspolaganju tijekom godine. Oba podatka možete poslije promijeniti u profilu.</string>
+    <string name="onboarding_4_title">Isplanirajmo odmor</string>
+    <string name="onboarding_4_body">Obje postavke možete promijeniti u Postavkama.</string>
     <string name="label_holiday_data">Podaci o blagdanima</string>
     <string name="label_holiday_data_hint">Spremljeni na mobitelu za %1$s, %2$d.–%3$d., pa aplikacija radi i bez interneta. Ažuriraju se sami, otprilike jednom tjedno.</string>
     <string name="holiday_data_updated">Zadnje ažuriranje: %1$s</string>
@@ -388,4 +398,64 @@
     <string name="action_update_now">Ažuriraj</string>
     <string name="holiday_data_refreshed">Podaci o blagdanima su ažurirani</string>
     <string name="holiday_data_failed">Usluga za blagdane nije dostupna. Pokušajte ponovno kad budete povezani s internetom.</string>
+    <string name="feature_longest">Najviše slobodnih dana</string>
+    <string name="feature_off">%s odmora</string>
+    <string name="feature_cost">uz %s godišnjeg odmora</string>
+    <string name="feature_day">d.</string>
+    <string name="feature_end">d. MMMM</string>
+    <string name="max_leave">Najviše %s</string>
+    <string name="break_start">Početak odmora u %d. godini</string>
+    <string name="apply_search">Primijeni filtre</string>
+    <string name="season_winter">Zima</string>
+    <string name="count_planned">Uračunaj u planirani godišnji odmor</string>
+    <string name="more_ideas">Još prijedloga</string>
+    <string name="coming_up">Uskoro</string>
+    <string name="next_holiday">Sljedeći blagdan</string>
+    <string name="next_planned">Planirani odmor za %s</string>
+    <plurals name="all_options">
+        <item quantity="one">Prikaži %d prijedlog</item>
+        <item quantity="few">Prikaži sva %d prijedloga</item>
+        <item quantity="other">Prikaži svih %d prijedloga</item>
+    </plurals>
+    <string name="report_planned">Planirano</string>
+    <string name="report_bookmark">Spremljeno</string>
+    <string name="short_trade">%1$s odmora uz %2$s godišnjeg</string>
+    <string name="choose_start">Odaberi početni datum</string>
+    <string name="choose_end">Odaberi završni datum</string>
+    <string name="custom_dates">Odaberi datume</string>
+    <string name="use_dates">Primijeni datume</string>
+    <string name="clear_dates">Ukloni datume</string>
+    <string name="dates_too_short">Odaberite najmanje četiri dana, uključujući oba datuma.</string>
+    <string name="dates_hint">Cijeli odmor mora biti unutar odabranog razdoblja.</string>
+    <string name="dates_empty">Nema odgovarajućeg odmora u ovom razdoblju. Proširite raspon tako da obuhvati blagdan koji pada na radni dan.</string>
+    <string name="search_filters">Najviše %s godišnjeg odmora. Prilagodi broj dana i razdoblje</string>
+    <plurals name="holiday_summary_short">
+        <item quantity="one">%1$d blagdan · %2$d radnim danom</item>
+        <item quantity="few">%1$d blagdana · %2$d radnim danom</item>
+        <item quantity="other">%1$d blagdana · %2$d radnim danom</item>
+    </plurals>
+    <string name="saved_annual">Godišnji odmor %d.</string>
+    <string name="saved_total">Ukupno</string>
+    <string name="saved_remaining">preostalo</string>
+    <string name="saved_over">prekoračeno</string>
+    <string name="saved_ideas">Spremljene ideje</string>
+    <string name="saved_trade">%1$s odmora · %2$s godišnjeg</string>
+    <string name="saved_options">Opcije plana</string>
+    <string name="saved_removed">Plan je uklonjen</string>
+    <string name="saved_undo">Poništi</string>
+    <string name="saved_expand">Proširi plan</string>
+    <string name="saved_collapse">Sažmi plan</string>
+    <string name="onboarding_trust">Bez prijave, oglasa i praćenja</string>
+    <string name="onboarding_step">Korak %1$d od %2$d</string>
+    <string name="onboarding_suggestion">Vaš prvi prijedlog</string>
+    <string name="onboarding_explore">Otkrij sve prijedloge</string>
+    <string name="onboarding_continue">Nastavi na Otkrij</string>
+    <string name="onboarding_leave">Godišnji</string>
+    <string name="onboarding_request">Zatražite slobodno %s</string>
+    <string name="onboarding_no_match">Za ovu godinu nema više odgovarajućih odmora. Pokušajte s drugom godinom na zaslonu Otkrij.</string>
+    <string name="onboarding_country">Država</string>
+    <string name="onboarding_allowance">Godišnji odmor</string>
+    <string name="onboarding_budget">Za početak tražimo odmore s najviše %s godišnjeg.</string>
+    <string name="onboarding_example">Primjer · Hrvatska · svibanj 2027.</string>
+    <string name="holiday_connection_slow">Veza je spora. Dohvaćamo blagdane…</string>
 </resources>

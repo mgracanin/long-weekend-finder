@@ -123,11 +123,37 @@ fun Opportunity.badge(): String = when {
     else -> stringResource(R.string.badge_smart, leaveDays, totalDays)
 }
 
-/** The badge's category only ("Smart bridge"), for cards that show the numbers separately. */
 @Composable
 @ReadOnlyComposable
-fun Opportunity.badgeTitle(): String = when {
-    efficiency >= 2.5 -> stringResource(R.string.badge_best_ratio_short)
+internal fun Opportunity.suggestionDates(): String {
+    val pattern = when {
+        startDate.year != endDate.year -> R.string.pattern_day_month_year
+        startDate.month == endDate.month -> R.string.feature_day
+        else -> R.string.pattern_day_month
+    }
+    return stringResource(R.string.date_range, formatDate(startDate, pattern),
+        formatDate(endDate, R.string.pattern_day_month_year))
+}
+
+/** Compare against actual results, independently of the selected sort order. */
+internal class BreakHighlights(results: List<Opportunity>) {
+    val longest = results.maxOfOrNull { it.totalDays }
+    val bestRatio = results.maxOfOrNull { it.efficiency }
+    private val longestBreaks = results.filter { it.totalDays == longest }
+
+    fun savesOneDay(opp: Opportunity): Boolean = opp.totalDays + 1 == longest &&
+        longestBreaks.any {
+            it.leaveDays == opp.leaveDays + 1 &&
+                (it.startDate == opp.startDate || it.endDate == opp.endDate)
+        }
+}
+
+@Composable
+@ReadOnlyComposable
+internal fun Opportunity.badgeTitle(highlights: BreakHighlights): String = when {
+    totalDays == highlights.longest -> stringResource(R.string.badge_longest)
+    highlights.savesOneDay(this) -> stringResource(R.string.badge_save_one)
+    efficiency == highlights.bestRatio -> stringResource(R.string.badge_best_ratio_short)
     startDate.monthValue in 6..8 -> stringResource(R.string.badge_summer_short)
     leaveDays == 1 -> stringResource(R.string.badge_one_day_short)
     else -> stringResource(R.string.badge_smart_short)

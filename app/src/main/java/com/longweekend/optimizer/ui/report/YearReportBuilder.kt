@@ -9,6 +9,7 @@ import androidx.compose.ui.res.stringResource
 import com.longweekend.optimizer.R
 import com.longweekend.optimizer.model.DayType
 import com.longweekend.optimizer.model.SavedPlan
+import com.longweekend.optimizer.model.plannedDates
 import com.longweekend.optimizer.model.WorkWeek
 import com.longweekend.optimizer.ui.text.appLocale
 import com.longweekend.optimizer.ui.text.dateRangeText
@@ -20,7 +21,7 @@ import java.time.DayOfWeek
 import java.time.LocalDate
 
 /**
- * Words the yearly report for [plans] (the saved plans starting in [year]) in the app's language.
+ * Words the yearly report for [plans] (the saved plans touching [year]) in the app's language.
  * Public holidays for the calendar are filled in later, once they have been loaded.
  */
 @Composable
@@ -32,15 +33,16 @@ fun yearReport(
     firstWorkday: DayOfWeek
 ): YearReport {
     val sorted = plans.sortedBy { it.opportunity.startDate }
-    val used = sorted.sumOf { it.opportunity.leaveDays }
-    val daysOff = sorted.sumOf { it.opportunity.totalDays }
+    val used = sorted.plannedDates(year).size
+    val daysOff = sorted.filter { it.planned }.flatMap { it.opportunity.days }
+        .map { it.date }.filter { it.year == year }.distinct().size
 
     val reportPlans = sorted.map { plan ->
         val opp = plan.opportunity
         val leave = opp.days.filter { it.type == DayType.ANNUAL_LEAVE }
         val holidays = opp.includedHolidayLabels()
         ReportPlan(
-            title = opp.title(),
+            title = opp.title() + " · " + stringResource(if (plan.planned) R.string.report_planned else R.string.report_bookmark),
             range = opp.dateRangeText(),
             summary = stringResource(R.string.report_plan_summary, daysText(opp.leaveDays), daysText(opp.totalDays), opp.gainPercent),
             leaveHeading = pluralStringResource(R.plurals.share_leave_heading, opp.leaveDays, opp.leaveDays).removeSuffix(":"),
@@ -51,7 +53,7 @@ fun yearReport(
                 "$text · $status" to requested
             },
             holidays = holidays.takeIf { it.isNotEmpty() }?.let { stringResource(R.string.report_holidays, it.joinToString(", ")) },
-            leaveDates = leave.map { it.date }.toSet(),
+            leaveDates = if (plan.planned) leave.map { it.date }.toSet() else emptySet(),
             holidayDates = opp.holidayDays.map { it.date }.toSet()
         )
     }
@@ -75,7 +77,7 @@ fun yearReport(
         title = stringResource(R.string.report_title, year),
         subtitle = stringResource(R.string.report_subtitle, countryName, formatDate(LocalDate.now(), R.string.pattern_day_month_year)),
         tiles = listOf(
-            stringResource(R.string.report_tile_plans) to "${sorted.size}",
+            stringResource(R.string.report_tile_plans) to "${sorted.count { it.planned }}",
             stringResource(R.string.report_tile_leave) to stringResource(R.string.report_tile_leave_value, used, allowance),
             stringResource(R.string.report_tile_days_off) to "$daysOff",
             stringResource(R.string.report_tile_remaining) to "${(allowance - used).coerceAtLeast(0)}"
@@ -102,5 +104,5 @@ fun yearReport(
 fun Context.writeYearReport(report: YearReport): ReadyPdf {
     val file = pdfCacheFile("long-weekend-${report.year}.pdf")
     YearReportPdf.write(report, file)
-    return ReadyPdf(file, report.title)
+    return readyPdf(file, report.title)
 }

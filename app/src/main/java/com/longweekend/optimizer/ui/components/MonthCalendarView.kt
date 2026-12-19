@@ -21,6 +21,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -54,7 +55,11 @@ fun MonthCalendarView(
     val weekend = WorkWeek.weekend(firstWorkday)
     val columnDays = WorkWeek.daysFrom(firstWorkday)
 
-    val dayTypeMap = days.associateBy({ it.date }, { it.type })
+    val dayTypeMap = remember(days) { days.associate { it.date to it.type } }
+    val shape = RoundedCornerShape(8.dp)
+    val dayStyle = MaterialTheme.typography.labelMedium.copy(fontSize = 12.sp)
+    val markedStyle = dayStyle.copy(fontWeight = FontWeight.Bold)
+    val holidayStyle = dayStyle.copy(fontWeight = FontWeight.ExtraBold)
 
     Card(
         modifier = modifier.fillMaxWidth(),
@@ -134,17 +139,13 @@ fun MonthCalendarView(
                                         Column(
                                             modifier = Modifier
                                                 .size(38.dp)
-                                                .clip(RoundedCornerShape(8.dp))
-                                                .background(AmberSecondaryContainer),
+                                                .background(AmberSecondaryContainer, shape),
                                             horizontalAlignment = Alignment.CenterHorizontally,
                                             verticalArrangement = Arrangement.Center
                                         ) {
                                             Text(
                                                 text = "$dayNum",
-                                                style = MaterialTheme.typography.labelMedium.copy(
-                                                    fontWeight = FontWeight.ExtraBold,
-                                                    fontSize = 12.sp
-                                                ),
+                                                style = holidayStyle,
                                                 color = AmberOnSecondaryContainer
                                             )
                                             Icon(
@@ -159,17 +160,13 @@ fun MonthCalendarView(
                                         Column(
                                             modifier = Modifier
                                                 .size(38.dp)
-                                                .clip(RoundedCornerShape(8.dp))
-                                                .background(HighlightFill),
+                                                .background(HighlightFill, shape),
                                             horizontalAlignment = Alignment.CenterHorizontally,
                                             verticalArrangement = Arrangement.Center
                                         ) {
                                             Text(
                                                 text = "$dayNum",
-                                                style = MaterialTheme.typography.labelMedium.copy(
-                                                    fontWeight = FontWeight.Bold,
-                                                    fontSize = 12.sp
-                                                ),
+                                                style = markedStyle,
                                                 color = OnHighlightFill
                                             )
                                             Icon(
@@ -184,17 +181,13 @@ fun MonthCalendarView(
                                         Column(
                                             modifier = Modifier
                                                 .size(38.dp)
-                                                .clip(RoundedCornerShape(8.dp))
-                                                .background(SurfaceContainerHighest),
+                                                .background(SurfaceContainerHighest, shape),
                                             horizontalAlignment = Alignment.CenterHorizontally,
                                             verticalArrangement = Arrangement.Center
                                         ) {
                                             Text(
                                                 text = "$dayNum",
-                                                style = MaterialTheme.typography.labelMedium.copy(
-                                                    fontWeight = FontWeight.Bold,
-                                                    fontSize = 12.sp
-                                                ),
+                                                style = markedStyle,
                                                 color = TextOnSurface
                                             )
                                             Box(
@@ -207,23 +200,20 @@ fun MonthCalendarView(
                                     }
                                     else -> {
                                         val isWk = date.dayOfWeek in weekend
-                                        Box(
-                                            modifier = Modifier
-                                                .size(38.dp)
-                                                .clip(RoundedCornerShape(8.dp))
-                                                .background(if (isWk) SurfaceContainer.copy(alpha = 0.5f) else Color.Transparent),
-                                            contentAlignment = Alignment.Center
-                                        ) {
-                                            Text(
-                                                text = "$dayNum",
-                                                style = MaterialTheme.typography.labelMedium.copy(fontSize = 12.sp),
-                                                color = if (isWk) TextOnSurfaceVariant else TextOnSurface
-                                            )
-                                        }
+                                        val cell = Modifier.size(38.dp)
+                                        val background = if (isWk) {
+                                            cell.background(SurfaceContainer.copy(alpha = 0.5f), shape)
+                                        } else cell
+                                        Text(
+                                            text = dayNum.toString(),
+                                            modifier = background.wrapContentSize(),
+                                            style = dayStyle,
+                                            color = if (isWk) TextOnSurfaceVariant else TextOnSurface
+                                        )
                                     }
                                 }
                             } else {
-                                Box(modifier = Modifier.size(38.dp))
+                                Spacer(Modifier.size(38.dp))
                             }
                         }
                     }

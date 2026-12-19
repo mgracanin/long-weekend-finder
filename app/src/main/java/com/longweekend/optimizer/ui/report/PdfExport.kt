@@ -37,7 +37,11 @@ import kotlinx.coroutines.withContext
 import java.io.File
 
 /** A PDF written to the cache, with the subject used when it is shared. */
-data class ReadyPdf(val file: File, val subject: String)
+data class ReadyPdf(val file: File, val subject: String, val uri: Uri)
+
+/** FileProvider resolves canonical paths. Run this in the same IO job as the PDF writer. */
+internal fun Context.readyPdf(file: File, subject: String): ReadyPdf =
+    ReadyPdf(file, subject, FileProvider.getUriForFile(this, "$packageName.reports", file))
 
 /** Makes a PDF in the background, then offers to open, save or share it in [PdfExportDialog]. */
 @Stable
@@ -97,7 +101,7 @@ fun PdfExportDialog(export: PdfExport) {
         confirmButton = {
             TextButton(onClick = {
                 export.ready = null
-                if (!context.openPdf(pdf.file)) {
+                if (!context.openPdf(pdf)) {
                     Toast.makeText(context, noViewerMessage, Toast.LENGTH_LONG).show()
                     context.sharePdf(pdf, chooserTitle)
                 }
@@ -118,14 +122,12 @@ fun PdfExportDialog(export: PdfExport) {
 /** Where a PDF called [name] is written; the only folder shared through the FileProvider. */
 fun Context.pdfCacheFile(name: String): File = File(File(cacheDir, "reports").apply { mkdirs() }, name)
 
-private fun Context.pdfUri(file: File): Uri = FileProvider.getUriForFile(this, "$packageName.reports", file)
-
 /**
  * Opens the share sheet for a written PDF (e-mail, Drive, print…). The file is also attached
  * as ClipData: some share targets only receive the read permission that way.
  */
 private fun Context.sharePdf(pdf: ReadyPdf, chooserTitle: String) {
-    val uri = pdfUri(pdf.file)
+    val uri = pdf.uri
     val send = Intent(Intent.ACTION_SEND).apply {
         type = "application/pdf"
         putExtra(Intent.EXTRA_STREAM, uri)
@@ -137,11 +139,11 @@ private fun Context.sharePdf(pdf: ReadyPdf, chooserTitle: String) {
 }
 
 /** Opens the PDF in the phone's PDF viewer; false when no app can show a PDF. */
-private fun Context.openPdf(file: File): Boolean {
-    val uri = pdfUri(file)
+private fun Context.openPdf(pdf: ReadyPdf): Boolean {
+    val uri = pdf.uri
     val view = Intent(Intent.ACTION_VIEW).apply {
         setDataAndType(uri, "application/pdf")
-        clipData = ClipData.newRawUri(file.name, uri)
+        clipData = ClipData.newRawUri(pdf.file.name, uri)
         addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
     }
     return try {

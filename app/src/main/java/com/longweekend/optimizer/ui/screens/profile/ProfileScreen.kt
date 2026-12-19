@@ -1,4 +1,4 @@
-@file:OptIn(ExperimentalComposeUiApi::class)
+@file:OptIn(ExperimentalComposeUiApi::class, ExperimentalMaterial3Api::class)
 
 package com.longweekend.optimizer.ui.screens.profile
 
@@ -34,6 +34,7 @@ import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -46,8 +47,11 @@ import com.longweekend.optimizer.R
 import com.longweekend.optimizer.model.Planning
 import com.longweekend.optimizer.repository.HolidayDataStatus
 import com.longweekend.optimizer.repository.SettingsRepository
-import com.longweekend.optimizer.ui.components.CountryPicker
-import com.longweekend.optimizer.ui.components.DaysStepper
+import com.longweekend.optimizer.ui.components.CountrySearchDialog
+import com.longweekend.optimizer.repository.HolidayRepository
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.ui.semantics.Role
 import com.longweekend.optimizer.ui.components.LongWeekendTopBar
 import com.longweekend.optimizer.ui.components.SectionLabel
 import com.longweekend.optimizer.ui.text.formatDate
@@ -60,6 +64,8 @@ import java.time.ZoneId
 
 /** Language tags offered in-app; "" follows the phone's language. */
 private val LANGUAGES = listOf("" to R.string.language_system, "en" to R.string.language_english, "hr" to R.string.language_croatian)
+
+private enum class Panel { COUNTRY, ALLOWANCE, WEEK, LANGUAGE, HOLIDAYS, ABOUT, RESET }
 
 @Composable
 fun ProfileScreen(
@@ -75,178 +81,200 @@ fun ProfileScreen(
     val themeMode by viewModel.themeMode.collectAsStateWithLifecycle()
     val holidayDataStatus by viewModel.holidayDataStatus.collectAsStateWithLifecycle()
 
-    val plannedDays = viewModel.plannedLeaveDays(savedPlans, selectedYear)
+    var panel by rememberSaveable { mutableStateOf<Panel?>(null) }
+    val language = remember(LocalConfiguration.current) {
+        AppCompatDelegate.getApplicationLocales().toLanguageTags().substringBefore('-')
+    }
+    val languageName = LANGUAGES.firstOrNull { it.first == language }?.second ?: R.string.language_system
+    val plannedDays = remember(savedPlans, selectedYear) { viewModel.plannedLeaveDays(savedPlans, selectedYear) }
     val remainingDays = annualAllowance - plannedDays
+    val context = LocalContext.current
+    val noBrowser = stringResource(R.string.about_no_browser)
 
     Scaffold(
         topBar = {
             LongWeekendTopBar(
                 title = stringResource(R.string.profile_title),
-                subtitle = stringResource(R.string.profile_subtitle),
-                countryBadge = pluralStringResource(R.plurals.days_count, annualAllowance, annualAllowance),
+                subtitle = null,
                 showBackButton = true,
                 onBackClick = onNavigateBack
             )
         },
         containerColor = SurfaceBg
     ) { padding ->
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(padding)
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 16.dp, vertical = 12.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
-        ) {
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(
-                    text = stringResource(R.string.profile_heading),
-                    style = MaterialTheme.typography.headlineLarge,
-                    fontWeight = FontWeight.ExtraBold,
-                    color = TealPrimary
-                )
-                Text(
-                    text = stringResource(R.string.profile_intro),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = TextOnSurfaceVariant
-                )
-            }
-
-            SettingsCard {
-                SectionLabel(
-                    icon = Icons.Default.Public,
-                    title = stringResource(R.string.label_default_country),
-                    subtitle = stringResource(R.string.label_default_country_hint)
-                )
-                CountryPicker(
-                    selected = defaultCountry,
-                    countries = viewModel.supportedCountries,
-                    caption = stringResource(R.string.caption_default_country),
-                    onCountrySelected = viewModel::setDefaultCountry
-                )
-            }
-
-            HolidayDataCard(
-                countryName = defaultCountry.localName(),
-                years = Planning.years(viewModel.currentYear),
-                status = holidayDataStatus,
-                onRefresh = viewModel::refreshHolidayData
-            )
-
-            SettingsCard {
-                SectionLabel(
-                    icon = Icons.Default.WorkHistory,
-                    title = stringResource(R.string.label_allowance),
-                    subtitle = stringResource(R.string.label_allowance_hint)
-                )
-                DaysStepper(
-                    value = annualAllowance,
-                    range = SettingsRepository.ALLOWANCE_RANGE,
-                    unitLabel = pluralStringResource(R.plurals.days_per_year_unit, annualAllowance),
-                    onValueChange = viewModel::setAnnualAllowance
-                )
-            }
-
-            SettingsCard {
-                SectionLabel(
-                    icon = Icons.Default.FlightTakeoff,
-                    title = stringResource(R.string.label_default_invest),
-                    subtitle = stringResource(R.string.label_default_invest_hint)
-                )
-                DaysStepper(
-                    value = defaultLeaveBudget,
-                    range = 1..annualAllowance,
-                    unitLabel = pluralStringResource(R.plurals.working_days_unit, defaultLeaveBudget),
-                    onValueChange = viewModel::setDefaultLeaveBudget
-                )
-            }
-
-            // Allowance usage for the selected year, based on saved plans
-            SettingsCard {
-                SectionLabel(
-                    icon = Icons.Default.PieChart,
-                    title = stringResource(R.string.label_planned, selectedYear),
-                    subtitle = stringResource(R.string.label_planned_hint, selectedYear)
-                )
-                LinearProgressIndicator(
-                    progress = { (plannedDays.toFloat() / annualAllowance).coerceIn(0f, 1f) },
-                    color = if (remainingDays < 0) ErrorRed else TealPrimary,
-                    trackColor = SurfaceContainer,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(8.dp)
-                        .clip(CircleShape)
-                )
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    Text(
-                        text = stringResource(R.string.planned_progress, plannedDays, annualAllowance),
-                        style = MaterialTheme.typography.labelMedium,
-                        fontWeight = FontWeight.SemiBold,
-                        color = TextOnSurface
-                    )
-                    Text(
-                        text = if (remainingDays >= 0) stringResource(R.string.planned_left, remainingDays)
-                        else stringResource(R.string.planned_over, -remainingDays),
-                        style = MaterialTheme.typography.labelMedium,
-                        fontWeight = FontWeight.Bold,
-                        color = if (remainingDays >= 0) AmberSecondary else ErrorRed
-                    )
-                }
+        SettingsColumn(
+            Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState())
+                .padding(horizontal = 16.dp, vertical = 14.dp)
+        ) { stackNumbers, themeColumns ->
+            GroupTitle(R.string.settings_planning)
+            Group {
+                Preference(Icons.Default.Public, R.string.label_default_country,
+                    "${defaultCountry.flagEmoji}  ${defaultCountry.localName()}") { panel = Panel.COUNTRY }
+                DividerLine()
+                NumberPreference(Icons.Default.Work, R.string.settings_annual, annualAllowance,
+                    SettingsRepository.ALLOWANCE_RANGE, viewModel::setAnnualAllowance, stack = stackNumbers,
+                    hint = stringResource(R.string.settings_per_year),
+                    onDetails = { panel = Panel.ALLOWANCE })
                 if (remainingDays < 0) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(RoundedCornerShape(10.dp))
-                            .background(ErrorContainer)
-                            .padding(10.dp),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Icon(Icons.Default.Warning, null, tint = OnErrorContainer, modifier = Modifier.size(16.dp))
-                        Text(
-                            text = stringResource(R.string.planned_warning),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = OnErrorContainer
-                        )
-                    }
+                    Text(stringResource(R.string.planned_over, -remainingDays),
+                        Modifier.padding(start = 48.dp, bottom = 8.dp), color = ErrorRed,
+                        style = MaterialTheme.typography.bodyMedium)
                 }
+                DividerLine()
+                NumberPreference(Icons.Default.FlightTakeoff, R.string.settings_per_plan, defaultLeaveBudget,
+                    1..annualAllowance, viewModel::setDefaultLeaveBudget, stack = stackNumbers)
+                DividerLine()
+                Preference(Icons.Default.DateRange, R.string.settings_week,
+                    stringResource(if (firstWorkday == DayOfWeek.SUNDAY) R.string.summary_week_sunday
+                        else R.string.summary_week_monday)) { panel = Panel.WEEK }
             }
-
-            WorkWeekCard(selected = firstWorkday, onSelect = viewModel::setFirstWorkday)
-
-            LanguageCard()
-
-            AppearanceCard(
-                selected = themeMode,
-                onSelect = { mode ->
+            GroupTitle(R.string.settings_personalisation)
+            Group {
+                ThemeChooser(themeMode, themeColumns) { mode ->
                     viewModel.setThemeMode(mode)
                     mode.applyNightMode()
                 }
-            )
-
-            TextButton(
-                onClick = viewModel::resetProfile,
-                modifier = Modifier.align(Alignment.CenterHorizontally)
-            ) {
-                Icon(Icons.Default.RestartAlt, null, tint = TealPrimary, modifier = Modifier.size(16.dp))
-                Spacer(modifier = Modifier.width(6.dp))
-                Text(stringResource(R.string.action_reset_defaults), style = MaterialTheme.typography.labelLarge, color = TealPrimary)
+                DividerLine()
+                Preference(Icons.Default.Translate, R.string.label_language, stringResource(languageName)) {
+                    panel = Panel.LANGUAGE
+                }
             }
+            GroupTitle(R.string.settings_data)
+            Group {
+                val current = holidayDataStatus?.isCurrent(System.currentTimeMillis()) == true
+                Preference(Icons.Default.CloudDownload, R.string.label_holiday_data,
+                    if (current) stringResource(R.string.settings_current) else "",
+                    checked = current) { panel = Panel.HOLIDAYS }
+                DividerLine()
+                Preference(Icons.Default.Shield, R.string.about_privacy, external = true) {
+                    try {
+                        context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(AppLinks.PRIVACY_POLICY)))
+                    } catch (_: ActivityNotFoundException) {
+                        Toast.makeText(context, noBrowser, Toast.LENGTH_SHORT).show()
+                    }
+                }
+            }
+            Group {
+                Preference(Icons.Default.BeachAccess, R.string.about_heading, BuildConfig.VERSION_NAME) {
+                    panel = Panel.ABOUT
+                }
+            }
+            TextButton(onClick = { panel = Panel.RESET }, modifier = Modifier.align(Alignment.CenterHorizontally)) {
+                Icon(Icons.Default.RestartAlt, null, tint = TealPrimary, modifier = Modifier.size(18.dp))
+                Spacer(Modifier.width(6.dp))
+                Text(stringResource(R.string.settings_reset), color = TealPrimary)
+            }
+        }
+    }
 
-            AboutCard(
-                countryCount = viewModel.supportedCountries.size,
-                onShowWelcome = viewModel::showOnboardingAgain
-            )
-
-            Spacer(modifier = Modifier.height(24.dp))
+    when (panel) {
+        null -> Unit
+        Panel.COUNTRY -> CountrySearchDialog(defaultCountry, viewModel.supportedCountries,
+            onDismiss = { panel = null },
+            onCountrySelected = { panel = null; viewModel.setDefaultCountry(it) })
+        Panel.RESET -> AlertDialog(
+            onDismissRequest = { panel = null },
+            title = { Text(stringResource(R.string.settings_reset)) },
+            text = { Text(stringResource(R.string.settings_reset_message)) },
+            confirmButton = {
+                TextButton(onClick = { panel = null; viewModel.resetProfile() }) {
+                    Text(stringResource(R.string.action_reset_defaults))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { panel = null }) { Text(stringResource(android.R.string.cancel)) }
+            }
+        )
+        else -> ModalBottomSheet(onDismissRequest = { panel = null },
+            sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+            containerColor = SurfaceBg, contentColor = TextOnSurface) {
+            Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(16.dp)) {
+                when (panel) {
+                    Panel.WEEK -> WorkWeekCard(firstWorkday) {
+                        panel = null
+                        viewModel.setFirstWorkday(it)
+                    }
+                    Panel.LANGUAGE -> LanguageCard(language) { tag ->
+                        panel = null
+                        if (tag != language) AppCompatDelegate.setApplicationLocales(LocaleListCompat.forLanguageTags(tag))
+                    }
+                    Panel.HOLIDAYS -> HolidayDataCard(defaultCountry.localName(), Planning.years(viewModel.currentYear),
+                        holidayDataStatus, viewModel::refreshHolidayData)
+                    Panel.ABOUT -> AboutCard(viewModel.supportedCountries.size) {
+                        panel = null
+                        viewModel.showOnboardingAgain()
+                    }
+                    Panel.ALLOWANCE -> AllowanceDetails(selectedYear, annualAllowance, plannedDays)
+                    else -> Unit
+                }
+            }
         }
     }
 }
 
-/** Where the home country's holidays stand on the phone, with a way to update them now. */
+internal fun HolidayDataStatus.isCurrent(now: Long): Boolean =
+    totalYears > 0 && storedYears == totalYears && oldestUpdate != null &&
+        now - oldestUpdate in 0L..HolidayRepository.UPDATE_AFTER_MS
+
+@Composable
+private fun AllowanceDetails(selectedYear: Int, annualAllowance: Int, plannedDays: Int) {
+    val remainingDays = annualAllowance - plannedDays
+    // Allowance usage for the selected year, based on saved plans
+    SettingsCard {
+        SectionLabel(
+            icon = Icons.Default.PieChart,
+            title = stringResource(R.string.label_planned, selectedYear),
+            subtitle = stringResource(R.string.label_planned_hint, selectedYear)
+        )
+        LinearProgressIndicator(
+            progress = { (plannedDays.toFloat() / annualAllowance).coerceIn(0f, 1f) },
+            color = if (remainingDays < 0) ErrorRed else TealPrimary,
+            trackColor = SurfaceContainer,
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(8.dp)
+                .clip(CircleShape)
+        )
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            Text(
+                text = stringResource(R.string.planned_progress, plannedDays, annualAllowance),
+                style = MaterialTheme.typography.labelMedium,
+                fontWeight = FontWeight.SemiBold,
+                color = TextOnSurface
+            )
+            Text(
+                text = if (remainingDays >= 0) stringResource(R.string.planned_left, remainingDays)
+                else stringResource(R.string.planned_over, -remainingDays),
+                style = MaterialTheme.typography.labelMedium,
+                fontWeight = FontWeight.Bold,
+                color = if (remainingDays >= 0) AmberSecondary else ErrorRed
+            )
+        }
+        if (remainingDays < 0) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(10.dp))
+                    .background(ErrorContainer)
+                    .padding(10.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Icon(Icons.Default.Warning, null, tint = OnErrorContainer, modifier = Modifier.size(16.dp))
+                Text(
+                    text = stringResource(R.string.planned_warning),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = OnErrorContainer
+                )
+            }
+        }
+    }
+
+}
+
 @Composable
 private fun HolidayDataCard(
     countryName: String,
@@ -325,8 +353,8 @@ private fun WorkWeekCard(selected: DayOfWeek, onSelect: (DayOfWeek) -> Unit) {
                 modifier = Modifier
                     .fillMaxWidth()
                     .clip(RoundedCornerShape(10.dp))
-                    .clickable { onSelect(day) }
-                    .padding(vertical = 2.dp),
+                    .selectable(day == selected, role = Role.RadioButton) { onSelect(day) }
+                    .heightIn(min = 48.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 RadioButton(
@@ -346,49 +374,7 @@ private fun WorkWeekCard(selected: DayOfWeek, onSelect: (DayOfWeek) -> Unit) {
 }
 
 @Composable
-private fun AppearanceCard(selected: ThemeMode, onSelect: (ThemeMode) -> Unit) {
-    SettingsCard {
-        SectionLabel(
-            icon = Icons.Default.Contrast,
-            title = stringResource(R.string.label_appearance),
-            subtitle = stringResource(R.string.label_appearance_hint)
-        )
-        ThemeMode.values().forEach { mode ->
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(10.dp))
-                    .clickable { if (mode != selected) onSelect(mode) }
-                    .padding(vertical = 2.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                RadioButton(
-                    selected = mode == selected,
-                    onClick = null,
-                    colors = RadioButtonDefaults.colors(selectedColor = TealPrimary)
-                )
-                Spacer(Modifier.width(8.dp))
-                Text(
-                    text = stringResource(
-                        when (mode) {
-                            ThemeMode.SYSTEM -> R.string.theme_system
-                            ThemeMode.LIGHT -> R.string.theme_light
-                            ThemeMode.DARK -> R.string.theme_dark
-                            ThemeMode.OLED -> R.string.theme_oled
-                        }
-                    ),
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = TextOnSurface
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun LanguageCard() {
-    // AppCompat stores the choice and recreates the activity in the new language
-    val current = AppCompatDelegate.getApplicationLocales().toLanguageTags().substringBefore('-')
+private fun LanguageCard(current: String, onSelect: (String) -> Unit) {
     SettingsCard {
         SectionLabel(
             icon = Icons.Default.Translate,
@@ -400,10 +386,8 @@ private fun LanguageCard() {
                 modifier = Modifier
                     .fillMaxWidth()
                     .clip(RoundedCornerShape(10.dp))
-                    .clickable {
-                        if (tag != current) AppCompatDelegate.setApplicationLocales(LocaleListCompat.forLanguageTags(tag))
-                    }
-                    .padding(vertical = 2.dp),
+                    .selectable(tag == current, role = Role.RadioButton) { onSelect(tag) }
+                    .heightIn(min = 48.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 RadioButton(

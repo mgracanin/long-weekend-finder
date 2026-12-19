@@ -8,6 +8,8 @@ import com.longweekend.optimizer.model.ChecklistItem
 import com.longweekend.optimizer.model.DayType
 import com.longweekend.optimizer.model.Opportunity
 import com.longweekend.optimizer.model.SavedPlan
+import java.util.concurrent.Executor
+import java.util.concurrent.Executors
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -15,7 +17,8 @@ import kotlinx.coroutines.flow.asStateFlow
 /** The breaks the user saved, with their "requested from HR" ticks, persisted in SharedPreferences. */
 class SavedPlansRepository internal constructor(
     private val prefs: SharedPreferences,
-    private val gson: Gson = createGson()
+    private val gson: Gson = createGson(),
+    private val writer: Executor
 ) {
 
     private val _savedPlans = MutableStateFlow(loadSavedPlans())
@@ -54,6 +57,18 @@ class SavedPlansRepository internal constructor(
         return nowSaved
     }
 
+    fun restore(plan: SavedPlan) {
+        if (!isPlanSaved(plan.opportunity.id)) {
+            updateSavedPlans((_savedPlans.value + plan).sortedByDescending { it.savedTimestamp })
+        }
+    }
+
+    fun setPlanned(id: String, planned: Boolean) {
+        updateSavedPlans(_savedPlans.value.map {
+            if (it.opportunity.id == id) it.copy(planned = planned) else it
+        })
+    }
+
     fun updateChecklistItem(opportunityId: String, itemIndex: Int, isChecked: Boolean) {
         val currentList = _savedPlans.value.map { plan ->
             if (plan.opportunity.id == opportunityId && itemIndex in plan.checklistItems.indices) {
@@ -68,8 +83,13 @@ class SavedPlansRepository internal constructor(
     }
 
     private fun updateSavedPlans(plans: List<SavedPlan>) {
+        if (plans == _savedPlans.value) return
         _savedPlans.value = plans
-        prefs.edit().putString(KEY_SAVED_PLANS, gson.toJson(plans)).apply()
+        // Publish immediately. Serialize immutable snapshots in order, even after navigation.
+        writer.execute {
+            if (_savedPlans.value !== plans) return@execute
+            prefs.edit().putString(KEY_SAVED_PLANS, gson.toJson(plans)).commit()
+        }
     }
 
     private fun loadSavedPlans(): List<SavedPlan> {
@@ -93,7 +113,8 @@ class SavedPlansRepository internal constructor(
         fun getInstance(context: Context): SavedPlansRepository {
             return instance ?: synchronized(this) {
                 instance ?: SavedPlansRepository(
-                    context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+                    context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE),
+                    writer = Executors.newSingleThreadExecutor()
                 ).also { instance = it }
             }
         }

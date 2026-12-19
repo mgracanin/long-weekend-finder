@@ -1,6 +1,6 @@
 # Privacy Policy — Long Weekend: Leave Optimizer
 
-_Last updated: 30 October 2026_
+_Last updated: 19 December 2026_
 
 Long Weekend ("the app") is a free, open-source Android app that helps you plan annual leave around public holidays. Its source code is public at <https://github.com/mgracanin/long-weekend-finder>, so you can check everything in this policy yourself.
 
@@ -15,7 +15,7 @@ Long Weekend ("the app") is a free, open-source Android app that helps you plan 
 The app stores the following locally on your phone, only so it can work:
 
 - **Settings**: default country, annual leave allowance, default number of leave days to invest, first working day of the week, app language, appearance (light, dark or black theme), and whether you have seen the welcome screens.
-- **Saved plans**: the breaks you bookmark and which leave dates you have marked as requested.
+- **Saved plans** include the breaks you bookmark, whether they count toward planned leave and which dates you have checked off.
 - **Holiday data**: the public holiday lists the app has downloaded for this year and the next few, so it works without a connection. They contain no personal information, are updated about once a week and are not included in backups.
 
 This information never leaves your device through the app. If Android device backup is turned on, Android may include it in your own Google account backup, which is covered by Google's privacy policy. Uninstalling the app or clearing its data deletes it.
@@ -24,19 +24,20 @@ This information never leaves your device through the app. If Android device bac
 
 To show public holidays, the app downloads holiday calendars from the free public **Nager.Date API** (`https://date.nager.at`). Each request contains only a **country code and a year** (for example `2026/HR`). No personal data and no device identifiers are sent. As with any internet request, the Nager.Date server can see your IP address; see <https://date.nager.at> for how that service handles requests.
 
-If the service cannot be reached, the app uses calendars built into the app where it has one for your country.
+The app calculates breaks on your device. It does not send your exact search dates, leave allowance or saved plans to the holiday service. If the service is unreachable, the app uses downloaded or built-in calendars where available.
 
 ## Actions you start
 
 - **Calendar** opens a pre-filled Google Calendar event in your browser or calendar app.
 - **Copy dates** copies your leave dates to the clipboard.
+- **Share and PDF export** let you send selected plans, dates or reports to an app or destination you choose.
 - **About** links open GitHub or the Nager.Date website in your browser.
 
 These happen only when you tap them. Anything you then do in those apps or sites is covered by their own privacy policies.
 
 ## Permissions
 
-The app only requests the **Internet** permission, used for the holiday calendar requests described above.
+The app uses **Internet** to download holiday calendars and **Access network state** to detect when connectivity returns. While the app is visible, it can then retry a search that was missing holiday data. It does not use this information for tracking.
 
 ## Children
 

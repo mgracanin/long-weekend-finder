@@ -3,11 +3,13 @@
 </p>
 
 <p align="center">
-  <b>A free, open-source Android planner that finds every public-holiday bridge in 204 countries.</b><br>
-  No account, no ads, no tracking. Works offline.
+  <b>Which days should you take off? Pick your dates and see how far your annual leave can go.</b><br>
+  Free and open source for Android · 204 countries · English and Croatian · No ads or tracking
 </p>
 
 <p align="center">
+  <a href="https://play.google.com/store/apps/details?id=com.longweekend.optimizer"><img src="https://img.shields.io/badge/Get_it_on-Google_Play-0B4F4A?style=for-the-badge&logo=googleplay&logoColor=white" height="40" alt="Get it on Google Play"></a>
+  &nbsp;
   <a href="https://github.com/mgracanin/long-weekend-finder/releases/latest"><img src="https://img.shields.io/github/v/release/mgracanin/long-weekend-finder?style=for-the-badge&label=Download%20APK&logo=android&logoColor=white&color=0B4F4A" height="40" alt="Download the latest APK"></a>
   &nbsp;
   <a href="https://apps.obtainium.imranr.dev/redirect?r=obtainium://add/https://github.com/mgracanin/long-weekend-finder"><img src="https://github.com/ImranR98/Obtainium/blob/main/assets/graphics/badge_obtainium.png?raw=true" height="40" alt="Get it on Obtainium"></a>
@@ -21,16 +23,22 @@
   <a href="PRIVACY.md"><img src="https://img.shields.io/badge/ads%20%26%20tracking-none-0B4F4A" alt="No ads or tracking"></a>
 </p>
 
+## Plan a break in 1.5.0
+
+Choose **Custom dates** from the year menu. Pick the earliest day you can leave and the latest day you need to be back. The whole break fits inside that window, even across New Year.
+
 <table>
+  <tr><th>Discover</th><th>Set your dates</th><th>Compare breaks</th></tr>
   <tr>
-    <td width="33%"><img src="docs/gallery/1_discover.jpg" alt="Discover: the best breaks for your leave, straight away"></td>
-    <td width="33%"><img src="docs/gallery/2_suggested.jpg" alt="Suggested breaks, ranked by length, leave days or date"></td>
-    <td width="33%"><img src="docs/gallery/3_plan.jpg" alt="Plan details with month calendars and the dates to request"></td>
+    <td width="33%"><img src="docs/gallery/1_discover.jpg" alt="Eleven days off for five days of leave in Croatia"></td>
+    <td width="33%"><img src="docs/gallery/custom_dates.jpg" alt="24 December through 3 January selected across two months"></td>
+    <td width="33%"><img src="docs/gallery/2_suggested.jpg" alt="Suggestions sorted by longest break"></td>
   </tr>
+  <tr><th>Check the dates</th><th>Browse holidays</th><th>Track leave</th></tr>
   <tr>
-    <td width="33%"><img src="docs/gallery/4_holidays.jpg" alt="Public holidays for 204 countries"></td>
-    <td width="33%"><img src="docs/gallery/5_saved.jpg" alt="Saved plans with each requested day ticked off"></td>
-    <td width="33%"><img src="docs/gallery/6_pdf.jpg" alt="Printable holiday calendar PDF"></td>
+    <td><img src="docs/gallery/3_plan.jpg" alt="Holiday and leave dates across two months"></td>
+    <td><img src="docs/gallery/4_holidays.jpg" alt="Monthly calendars with public holidays highlighted"></td>
+    <td><img src="docs/gallery/5_saved.jpg" alt="Annual balance and checklist for a saved plan"></td>
   </tr>
 </table>
 
@@ -46,13 +54,13 @@ St Stephen's Day falls on a Saturday that year, so the app counts only the two w
 
 ## Features
 
-- 🧭 **Discover**: pick a country, this year or any of the next four, and how many leave days you want to spend, and see the best bridges straight away.
+- 🧭 **Discover**: see the longest break within your leave budget, followed by up to three alternatives. Tap the leave limit to filter by month, season or custom dates. You can also choose **Custom dates** from the year menu. Pick at least four future days. The whole break must fit between your dates, including both endpoints, even across New Year. Tap the dates to edit them or × to clear them. Scroll for the next public holiday, your upcoming plan and your leave balance.
 - 📋 **Suggested breaks**: every useful combination, sorted by longest break, fewest leave days or soonest date, with a day-by-day strip and how many extra days you gain.
 - 🗓️ **Plan details**: month calendars, the exact dates to request from HR with a checklist, copy to clipboard and add to Google Calendar.
 - 📤 **Share a plan** from Plan details or Saved, by e-mail, WhatsApp, Viber or any other app: the dates to request, the holidays and what you gain, as readable text.
 - 🌍 **Public holidays**: the whole year at a glance for 204 countries, national and regional.
 - 🖨️ **Holiday calendar (PDF)**: any country's year on one A4 page, every holiday named, ready to print, pin up or send. Export it from Public holidays or under Suggested breaks.
-- 🔖 **Saved plans**: keep the breaks you like and tick off each day as your employer approves it.
+- 🔖 **Saved plans**: bookmark options to compare them. Turn on **Count as planned leave** in Saved to include a break in your balance. Each leave date counts once in its own calendar year, even when plans overlap. Existing bookmarks keep their checklists and start with this switch off.
 - 📄 **Year report (PDF)**: all saved breaks for a year in one document, with leave used against your allowance, a year calendar and warnings for overlaps or overspending. Share it, save it or print it.
 - 🗂️ **Your working week**: Monday–Friday or Sunday–Thursday, set from your country automatically.
 - 🌗 **Light, dark and black (OLED) themes**: follows your phone, or pick one yourself.
@@ -61,7 +69,7 @@ St Stephen's Day falls on a Saturday that year, so the app counts only the two w
 
 ## Three themes
 
-The black theme is made for OLED and AMOLED screens: the page is pure black, so those pixels are switched off and use no power. Cards stay near-black and holiday blocks use deep colours.
+Dark uses dim charcoal and teal surfaces. Black keeps the page, cards and navigation bars pure black for OLED screens. The coastal illustration becomes a simple outline, with colour reserved for controls and calendar highlights.
 
 <p align="center">
   <img src="docs/screenshots/light-suggested.png" width="30%" alt="Light theme">
@@ -74,7 +82,7 @@ The black theme is made for OLED and AMOLED screens: the page is pure black, so 
 
 Save the breaks you like, then tap **Year report (PDF)** on the Saved screen. You get one document for the year, made on your phone:
 
-- leave used against your allowance, and what's left,
+- planned leave against your allowance and the days remaining,
 - warnings if plans overlap or use more leave than you have,
 - the whole year on one page, with your leave, public holidays and weekends,
 - every break with the days to request and whether you've requested them.
@@ -97,25 +105,9 @@ Tap **Holiday calendar (PDF)** on the Public holidays screen for a clean calenda
 
 ## Install
 
-1. Download **`long-weekend-<version>.apk`** from the [latest release](https://github.com/mgracanin/long-weekend-finder/releases/latest) on your phone.
-2. Open it. If Android asks, allow your browser or file manager to install apps.
-3. Done. Updates install over the top and keep your saved plans.
+[Get Long Weekend on Google Play](https://play.google.com/store/apps/details?id=com.longweekend.optimizer) for Android 8.0 or later. If you already use the Play version, update it there to keep your plans and settings.
 
-Requires Android 8.0 or newer.
-
-Use [Obtainium](https://github.com/ImranR98/Obtainium) to get new versions automatically.
-
-<details>
-<summary>Check the download (optional)</summary>
-
-Every release lists the APK's SHA-256 checksum. Release APKs are signed with this certificate:
-
-```
-SHA-256: EF:53:45:72:EF:2B:29:44:06:42:15:A2:C9:71:B8:C0:64:03:68:C4:15:A5:E1:91:7B:DD:08:C5:E7:E5:6D:92
-```
-
-Check it with `apksigner verify --print-certs long-weekend-<version>.apk`.
-</details>
+**GitHub downloads** · The [release page](https://github.com/mgracanin/long-weekend-finder/releases/latest) includes installation and signature information. If Android reports a signing conflict with a GitHub build from 1.4.0 or earlier, export your plans before uninstalling. Uninstalling clears local data. PDF exports are for reference and cannot restore the app.
 
 ## Privacy
 
@@ -161,12 +153,7 @@ keyPassword=...
 
 To try a release build without your own key, add `-PsignReleaseWithDebug`. Google Play won't accept a build signed that way.
 
-**Publishing a release.** Pushing a `v*` tag runs the [release workflow](.github/workflows/release.yml). It builds and signs the APK and attaches it to a GitHub release. It needs four repository secrets:
-
-- `KEYSTORE_BASE64`: the `.jks` file, base64-encoded
-- `KEYSTORE_PASSWORD`
-- `KEY_ALIAS`
-- `KEY_PASSWORD`
+**Publishing a release.** For Play distribution, upload the signed bundle to Play Console. Use the signed universal APK from the processed bundle for matching GitHub downloads. The [tag workflow](.github/workflows/release.yml) can produce independently signed APKs for forks with signing secrets configured.
 
 If you publish a fork, change `applicationId` in `app/build.gradle.kts` and the links in `AppLinks.kt`, and sign it with your own key.
 </details>
@@ -174,14 +161,29 @@ If you publish a fork, change `applicationId` in `app/build.gradle.kts` and the 
 <details>
 <summary>Performance profiles and benchmarks</summary>
 
-Release builds ship a Baseline Profile and a Startup Profile in `app/src/release/generated/baselineProfiles`, so the code for launching and for the main screens is compiled ahead of time on install. The `baselineprofile` module records them by driving the app on a connected phone or emulator (Android 9+). Regenerate them after larger UI changes and commit the result:
+Release builds include a Baseline Profile for ahead-of-time compilation and a Startup Profile for DEX layout. Both live in `app/src/release/generated/baselineProfiles`. After major UI or navigation changes, benchmark the committed profiles first. Regenerate both files and compare the results before deciding whether to keep them. A larger profile can slow startup.
+
+Use a connected Android 13+ test device with English or Croatian UI. The test builds use `com.longweekend.optimizer.performance` so their installation and removal leave the regular app and its saved plans alone. Start with a clean test package. The journey checks the empty Saved screen.
 
 ```bash
-./gradlew :app:generateBaselineProfile                             # records both profiles
-./gradlew :baselineprofile:connectedBenchmarkReleaseAndroidTest    # cold-start time, without and with the profile
+./gradlew :baselineprofile:connectedBenchmarkReleaseAndroidTest
+# Save the benchmark report as before.json before regenerating profiles.
+./gradlew :app:generateReleaseBaselineProfile
+./gradlew :baselineprofile:connectedBenchmarkReleaseAndroidTest
+# Save the new report as after.json.
 ```
 
-Benchmark on a real phone; emulator timings are only a rough guide. Both commands uninstall the app when they finish, which deletes its saved plans and settings, so use an emulator or a test phone rather than the one you plan with.
+The benchmark runs ten cold launches to initial display and five navigation journeys per compilation mode, with no precompilation and with the packaged Baseline Profile required. Setup completes onboarding before timed launches. A journey opens Suggested Breaks, Plan Details, Holidays, Saved and Settings, scrolls and returns to Discover. Missing screens fail the test. The benchmark is a combined journey, so use the captured Perfetto traces to investigate individual frames.
+
+Archive the `*-benchmarkData.json` report under `baselineprofile/build/outputs/connected_android_test_additional_output` before the next run. Use the same device, OS, locale and data conditions for both runs. Prefer a physical phone for performance decisions. Emulator timings vary with host load.
+
+```bash
+python baselineprofile/compare.py before.json after.json
+# Optional example for a performance job with a 10% regression budget
+python baselineprofile/compare.py before.json after.json --max-regression-pct 10
+```
+
+The comparison reports median startup and 95th-percentile frame CPU time for each mode. Choose a budget based on repeated measurements on your test device. A missing metric or mismatched device model or API level fails the comparison.
 </details>
 
 ## Under the hood

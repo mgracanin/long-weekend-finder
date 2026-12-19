@@ -22,6 +22,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import okhttp3.OkHttpClient
 import okhttp3.logging.HttpLoggingInterceptor
 import retrofit2.Retrofit
@@ -86,12 +87,21 @@ class HolidayRepository internal constructor(
             }
         }
 
-        val downloaded = download(countryCode, year)
+        // Bound the foreground wait across DNS, connection and response. Retrofit
+        // cancels the call on timeout. A superseded search still propagates cancellation.
+        val downloaded = withTimeoutOrNull(FOREGROUND_TIMEOUT_MS) {
+            download(countryCode, year, notifyChange = false)
+        }
         if (!downloaded.isNullOrEmpty()) return cacheResult(key, downloaded, retrySoon = false)
         // A refresh without a connection keeps what the phone already has
         val saved = withContext(ioDispatcher) { store.read(countryCode, year) }
         return if (saved != null) cacheResult(key, saved.holidays.orEmpty(), retrySoon = true)
         else cacheResult(key, OfflineHolidayCalendar.holidays(countryCode, year), retrySoon = true, isOffline = true)
+    }
+
+    /** Recheck failed lookups on reconnection without discarding any downloaded lists. */
+    fun invalidateFallbacks() {
+        holidayCache.entries.removeIf { it.value.retrySoon }
     }
 
     private fun cacheResult(
@@ -109,12 +119,17 @@ class HolidayRepository internal constructor(
      * Downloads one list and saves it. Returns null when the API can't be reached (or the same
      * list is already downloading), and an empty list when the API has nothing for that year.
      */
-    private suspend fun download(countryCode: String, year: Int): List<PublicHoliday>? {
+    private suspend fun download(
+        countryCode: String,
+        year: Int,
+        notifyChange: Boolean = true
+    ): List<PublicHoliday>? {
         val key = countryCode to year
         if (!downloading.add(key)) return null
         try {
             val holidays = try {
-                api.getPublicHolidays(year, countryCode)
+                // Retrofit also builds the request and parses method annotations on first use.
+                withContext(ioDispatcher) { api.getPublicHolidays(year, countryCode) }
             } catch (e: CancellationException) {
                 // A superseded search must not count as the API failing
                 throw e
@@ -123,13 +138,15 @@ class HolidayRepository internal constructor(
             }
             if (holidays.isEmpty()) return holidays
             val changed = withContext(ioDispatcher) {
-                val previous = store.read(countryCode, year)
+                val previous = if (notifyChange) store.read(countryCode, year) else null
                 store.write(countryCode, year, StoredHolidays(holidays, now()))
                 previous?.holidays != holidays
             }
             cacheResult(key, holidays, retrySoon = false)
             _storeVersion.update { it + 1 }
-            if (changed) _holidaysChanged.tryEmit(key)
+            // Foreground callers already consume this result. Restarting their search
+            // here could cancel the other year mid-download and reset its deadline.
+            if (notifyChange && changed) _holidaysChanged.tryEmit(key)
             return holidays
         } finally {
             downloading.remove(key)
@@ -184,6 +201,7 @@ class HolidayRepository internal constructor(
     }
 
     companion object {
+        private const val FOREGROUND_TIMEOUT_MS = 5_000L
         internal const val OFFLINE_RETRY_AFTER_MS = 60_000L
         // The API itself allows a week of caching; holidays rarely change faster than that
         internal const val UPDATE_AFTER_MS = 7L * 24 * 60 * 60 * 1000

@@ -37,6 +37,14 @@ class SettingsRepository internal constructor(private val prefs: SharedPreferenc
     )
     val firstWorkday: StateFlow<DayOfWeek> = _firstWorkday.asStateFlow()
 
+    private val _holidayList = MutableStateFlow(prefs.getBoolean(KEY_HOLIDAY_LIST, false))
+    val holidayList: StateFlow<Boolean> = _holidayList.asStateFlow()
+
+    fun setHolidayList(enabled: Boolean) {
+        _holidayList.value = enabled
+        prefs.edit().putBoolean(KEY_HOLIDAY_LIST, enabled).apply()
+    }
+
     private val _themeMode = MutableStateFlow(
         runCatching { ThemeMode.valueOf(prefs.getString(KEY_THEME_MODE, null)!!) }.getOrDefault(ThemeMode.SYSTEM)
     )
@@ -94,6 +102,7 @@ class SettingsRepository internal constructor(private val prefs: SharedPreferenc
         private const val KEY_DEFAULT_COUNTRY = "default_country"
         private const val KEY_ONBOARDING_DONE = "onboarding_done"
         private const val KEY_FIRST_WORKDAY = "first_workday"
+        private const val KEY_HOLIDAY_LIST = "holiday_list"
         private const val KEY_THEME_MODE = "theme_mode"
 
         @Volatile

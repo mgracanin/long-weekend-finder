@@ -69,7 +69,7 @@ fun CountryPicker(
                         fontWeight = FontWeight.Bold,
                         color = TextOnSurface
                     )
-                    Text(
+                    if (caption.isNotBlank()) Text(
                         text = caption,
                         style = MaterialTheme.typography.labelSmall,
                         color = TextOnSurfaceVariant
@@ -137,16 +137,16 @@ fun PillButton(onClick: () -> Unit, modifier: Modifier = Modifier, content: @Com
         modifier = modifier
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 9.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
             content = content
         )
     }
 }
 
 @Composable
-private fun CountrySearchDialog(
+internal fun CountrySearchDialog(
     selected: Country,
     countries: List<Country>,
     onDismiss: () -> Unit,
