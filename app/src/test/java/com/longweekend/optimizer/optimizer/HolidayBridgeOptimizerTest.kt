@@ -104,6 +104,34 @@ class HolidayBridgeOptimizerTest {
     }
 
     @Test
+    fun annualSearchFindsCroatianNewYearWithOnlyNewYearsEveOnLeave() {
+        val holidays = OfflineHolidayCalendar.holidays("HR", 2026) + OfflineHolidayCalendar.holidays("HR", 2027)
+        val results = HolidayBridgeOptimizer.generateOpportunities(holidays, 2026, leaveBudget = 1)
+        val start = LocalDate.of(2026, 12, 31)
+        val bridge = results.single { it.startDate == start }
+
+        assertEquals(LocalDate.of(2027, 1, 3), bridge.endDate)
+        assertEquals(4, bridge.totalDays)
+        assertEquals(1, bridge.leaveDays)
+        assertEquals(
+            listOf(DayType.ANNUAL_LEAVE, DayType.PUBLIC_HOLIDAY, DayType.WEEKEND, DayType.WEEKEND),
+            bridge.days.map { it.type }
+        )
+        assertTrue(results.all { it.startDate.year == 2026 })
+    }
+
+    @Test
+    fun decemberFilterIncludesNewYearButJanuaryFilterDoesNot() {
+        val holidays = listOf(holiday("2027-01-01", "New Year"))
+        fun search(month: String) = HolidayBridgeOptimizer.generateOpportunities(
+            holidays, 2026, leaveBudget = 1, seasonFilter = month
+        )
+
+        assertEquals(LocalDate.of(2026, 12, 31), search("12").single().startDate)
+        assertTrue(search("1").isEmpty())
+    }
+
+    @Test
     fun yearBoundary_usesNextYearsHolidaysAndStartsInSelectedYear() {
         val holidays = listOf(
             holiday("2028-12-25", "Christmas Day"),

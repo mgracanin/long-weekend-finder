@@ -21,7 +21,9 @@
   <a href="PRIVACY.md"><img src="https://img.shields.io/badge/ads%20%26%20tracking-none-0B4F4A" alt="No ads or tracking"></a>
 </p>
 
-## Plan a break in 1.5.0
+## Plan a break in 1.5.1
+
+Yearly searches now include breaks that start in December even when the only public holiday falls in January. In Croatia, taking 31 December 2026 off gives you four days off through 3 January 2027 on a Monday–Friday schedule.
 
 Choose **Custom dates** from the year menu. Pick the earliest day you can leave and the latest day you need to be back. The whole break fits inside that window, even across New Year.
 

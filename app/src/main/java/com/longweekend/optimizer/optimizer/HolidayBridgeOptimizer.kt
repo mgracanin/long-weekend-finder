@@ -40,18 +40,19 @@ object HolidayBridgeOptimizer {
 
         val opportunities = mutableListOf<Opportunity>()
 
-        // Look around every public holiday
-        val holidayDates = holidayMap.keys.sorted()
-
         val processedIntervals = mutableSetOf<Pair<LocalDate, LocalDate>>()
 
         // A window can at most be the leave budget plus the surrounding weekends and holidays
         val maxWindowDays = (leaveBudget + 11).coerceIn(MIN_WINDOW_DAYS, MAX_WINDOW_DAYS)
 
-        for (holidayDate in holidayDates) {
-            if (dates == null && holidayDate.year != year) continue
-            if (dates != null && holidayDate !in dates) continue
+        // The year limits the start, so even a break starting on 31 December can
+        // have its only holiday in January. Custom dates limit the entire break.
+        val holidayRange = dates ?: SearchDates(
+            LocalDate.of(year, 1, 1),
+            LocalDate.of(year, 12, 31).plusDays(maxWindowDays - 1L)
+        )
 
+        for (holidayDate in holidayMap.keys.filter { it in holidayRange }.sorted()) {
             for (windowDays in MIN_WINDOW_DAYS..maxWindowDays) {
                 for (offset in -(windowDays - 1)..0) {
                     val start = holidayDate.plusDays(offset.toLong())

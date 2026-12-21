@@ -1,5 +1,6 @@
 package com.longweekend.optimizer.baselineprofile
 
+import android.os.SystemClock
 import androidx.benchmark.macro.MacrobenchmarkScope
 import androidx.test.uiautomator.By
 import androidx.test.uiautomator.BySelector
@@ -71,6 +72,27 @@ private fun UiDevice.scrollAndReturn() {
     waitForIdle(500)
 }
 
+// A returning fling can leave the first matching button clipped or still moving.
+// Check the target itself before injecting a single tap into the results list.
+private fun UiDevice.openPlanAfterScroll() {
+    val deadline = SystemClock.uptimeMillis() + TIMEOUT_MS
+    val selector = By.text(viewPlan)
+    while (SystemClock.uptimeMillis() < deadline) {
+        val bounds = findObjects(selector).map { it.visibleBounds }.maxByOrNull { it.height() }
+        if (bounds != null && !bounds.isEmpty) {
+            SystemClock.sleep(250)
+            if (findObjects(selector).any { it.visibleBounds == bounds }) {
+                click(bounds.centerX(), bounds.centerY())
+                requireNode(By.text(label("Plan details", "Detalji plana")))
+                return
+            }
+        } else {
+            SystemClock.sleep(100)
+        }
+    }
+    error("No stationary View plan button in $currentPackageName")
+}
+
 fun MacrobenchmarkScope.browseApp() = with(device) {
     waitForResults()
     // The current year can run out of future breaks in December.
@@ -89,8 +111,7 @@ fun MacrobenchmarkScope.browseApp() = with(device) {
     tap(By.text(options))
     requireNode(By.text(leastLeave))
     scrollAndReturn()
-    tap(By.text(viewPlan))
-    requireNode(By.text(label("Plan details", "Detalji plana")))
+    openPlanAfterScroll()
     scrollAndReturn()
     pressBack()
     requireNode(By.text(leastLeave))
