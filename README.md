@@ -21,16 +21,16 @@
   <a href="PRIVACY.md"><img src="https://img.shields.io/badge/ads%20%26%20tracking-none-0B4F4A" alt="No ads or tracking"></a>
 </p>
 
-## Plan a break in 1.5.1
+## Plan a break in 1.6.0
 
-Yearly searches now include breaks that start in December even when the only public holiday falls in January. In Croatia, taking 31 December 2026 off gives you four days off through 3 January 2027 on a Monday–Friday schedule.
+Swipe the featured card on **Discover** or use the arrows to compare up to four recommendations. Depending on your dates, you can compare the longest break with an efficient use of leave, a summer break or an upcoming opportunity. Save a plan directly from the card or scroll down for **More ideas**.
 
 Choose **Custom dates** from the year menu. Pick the earliest day you can leave and the latest day you need to be back. The whole break fits inside that window, even across New Year.
 
 <table>
   <tr><th>Discover</th><th>Set your dates</th><th>Compare breaks</th></tr>
   <tr>
-    <td width="33%"><img src="docs/gallery/1_discover.jpg" alt="Eleven days off for five days of leave in Croatia"></td>
+    <td width="33%"><img src="docs/gallery/discover-1.6.png" alt="Swipeable Discover recommendations showing 11 days off for five days of leave in Croatia"></td>
     <td width="33%"><img src="docs/gallery/custom_dates.jpg" alt="24 December through 3 January selected across two months"></td>
     <td width="33%"><img src="docs/gallery/2_suggested.jpg" alt="Suggestions sorted by longest break"></td>
   </tr>
@@ -54,7 +54,7 @@ St Stephen's Day falls on a Saturday that year, so the app counts only the two w
 
 ## Features
 
-- 🧭 **Discover**: see the longest break within your leave budget, followed by up to three alternatives. Tap the leave limit to filter by month, season or custom dates. You can also choose **Custom dates** from the year menu. Pick at least four future days. The whole break must fit between your dates, including both endpoints, even across New Year. Tap the dates to edit them or × to clear them. Scroll for the next public holiday, your upcoming plan and your leave balance.
+- 🧭 **Discover** lets you swipe through recommendations and browse up to three alternatives under **More ideas**. Tap the leave limit to filter by month, season or custom dates. You can also choose **Custom dates** from the year menu. Pick at least four future days. The whole break must fit between your dates, including both endpoints, even across New Year. Tap the dates to edit them or × to clear them. Scroll for the next public holiday, your upcoming plan and your leave balance.
 - 📋 **Suggested breaks**: every useful combination, sorted by longest break, fewest leave days or soonest date, with a day-by-day strip and how many extra days you gain.
 - 🗓️ **Plan details**: month calendars, the exact dates to request from HR with a checklist, copy to clipboard and add to Google Calendar.
 - 📤 **Share a plan** from Plan details or Saved, by e-mail, WhatsApp, Viber or any other app: the dates to request, the holidays and what you gain, as readable text.
@@ -173,12 +173,16 @@ Use a connected Android 13+ test device with English or Croatian UI. The test bu
 # Save the new report as after.json.
 ```
 
-The benchmark runs ten cold launches to initial display and five navigation journeys per compilation mode, with no precompilation and with the packaged Baseline Profile required. Setup completes onboarding before timed launches. A journey opens Suggested Breaks, Plan Details, Holidays, Saved and Settings, scrolls and returns to Discover. Missing screens fail the test. The benchmark is a combined journey, so use the captured Perfetto traces to investigate individual frames.
+Each compilation mode runs ten cold launches, five Discover journeys and five navigation journeys. One mode uses no precompilation and the other requires the packaged Baseline Profile. Setup completes onboarding before timed launches.
+
+The Discover journey switches to next year, swipes both ways, bookmarks a recommendation, opens its details, removes the bookmark and changes the leave limit from five days to three and back. It restores the current year. Use a test calendar with multiple recommendations next year. The navigation journey opens Suggested Breaks, Plan Details, Holidays, Saved and Settings, scrolls and returns to Discover. Missing screens fail the test. Use the captured Perfetto traces to investigate individual frames within each journey.
 
 Archive the `*-benchmarkData.json` report under `baselineprofile/build/outputs/connected_android_test_additional_output` before the next run. Use the same device, OS, locale and data conditions for both runs. Prefer a physical phone for performance decisions. Emulator timings vary with host load.
 
 ```bash
 python baselineprofile/compare.py before.json after.json
+# Compare just Discover when running the focused benchmark
+python baselineprofile/compare.py before.json after.json --suite discover
 # Optional example for a performance job with a 10% regression budget
 python baselineprofile/compare.py before.json after.json --max-regression-pct 10
 ```

@@ -21,22 +21,34 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.longweekend.optimizer.R
 import com.longweekend.optimizer.model.Opportunity
+import com.longweekend.optimizer.optimizer.GuidedPick
+import com.longweekend.optimizer.optimizer.PickReason
 import com.longweekend.optimizer.ui.text.*
 import com.longweekend.optimizer.ui.theme.*
 
 @Composable
 internal fun FeaturedBreak(
-    opp: Opportunity,
+    pick: GuidedPick,
     arrival: State<Float>,
     scenery: State<Float>?,
     save: () -> Unit,
     open: () -> Unit
 ) {
+    val opp = pick.plan
+    val landscape = when (opp.startDate.monthValue) {
+        12, 1, 2 -> Landscape.CABIN
+        in 6..8 -> Landscape.COAST
+        else -> Landscape.HILLS
+    }
     val palette = LocalAppColors.current
     val coast = when (palette) {
         OledAppColors -> MidnightCoast
         DarkAppColors -> EveningCoast
-        else -> DayCoast
+        else -> if (pick.reason == PickReason.VALUE) TwilightCoast else when (landscape) {
+            Landscape.CABIN -> WinterCoast
+            Landscape.HILLS -> MeadowCoast
+            Landscape.COAST -> DayCoast
+        }
     }
     Surface(
         shape = RoundedCornerShape(20.dp),
@@ -45,7 +57,7 @@ internal fun FeaturedBreak(
         border = if (palette == OledAppColors) BorderStroke(1.dp, CardBorder) else null
     ) {
         Box(Modifier.fillMaxWidth()) {
-            Coastline(coast, scenery, Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(104.dp))
+            Coastline(coast, scenery, Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(104.dp), landscape)
             Column(Modifier.graphicsLayer {
                 // The column's children do not overlap. Avoid a card-sized offscreen buffer.
                 compositingStrategy = CompositingStrategy.ModulateAlpha
@@ -55,9 +67,18 @@ internal fun FeaturedBreak(
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                     Surface(color = AmberSecondaryContainer, contentColor = AmberOnSecondaryContainer,
                         shape = RoundedCornerShape(9.dp), modifier = Modifier.weight(1f, fill = false)) {
-                        Text(stringResource(R.string.feature_longest).uppercase(appLocale()),
-                            Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
-                            style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
+                        Row(Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            val (label, icon) = when (pick.reason) {
+                                PickReason.LONGEST -> R.string.feature_longest to Icons.Default.DateRange
+                                PickReason.VALUE -> R.string.feature_value to Icons.Default.StarBorder
+                                PickReason.SUMMER -> R.string.badge_summer_short to Icons.Default.WbSunny
+                                PickReason.SOON -> R.string.coming_up to Icons.Default.Schedule
+                            }
+                            Icon(icon, null, Modifier.size(15.dp))
+                            Text(stringResource(label).uppercase(appLocale()),
+                                style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
+                        }
                     }
                     IconButton(onClick = save) {
                         Icon(if (opp.isSaved) Icons.Default.Bookmark else Icons.Default.BookmarkBorder,
@@ -76,8 +97,8 @@ internal fun FeaturedBreak(
                 Text(opp.compactDates(), fontSize = 22.sp, lineHeight = 28.sp, fontWeight = FontWeight.Bold)
                 val names = opp.holidayDays.map { it.holidayLabel(opp.countryCode) }.distinct()
                 Spacer(Modifier.height(4.dp))
-                Text(names.joinToString(" + "), fontSize = 15.sp, lineHeight = 21.sp)
-                Spacer(Modifier.height(30.dp))
+                Text(names.joinToString(" + "), minLines = 2, fontSize = 15.sp, lineHeight = 21.sp)
+                Spacer(Modifier.height(20.dp))
                 Button(onClick = open, colors = ButtonDefaults.buttonColors(containerColor = coast.button, contentColor = coast.buttonInk),
                     modifier = Modifier.heightIn(min = 48.dp)) {
                     Text(stringResource(R.string.action_view_plan), fontWeight = FontWeight.Bold)

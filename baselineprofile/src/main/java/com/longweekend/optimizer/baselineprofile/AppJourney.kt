@@ -27,6 +27,12 @@ private val leastLeave = label("Least leave", "Manje dana")
 private val holidays = label("Holidays", "Blagdani")
 private val settings = label("Settings", "Postavke")
 private val saved = label("Saved", "Spremljeno")
+private val filters = Pattern.compile("Up to .* of leave.*|Najviše .* godišnjeg odmora.*")
+private val applyFilters = label("Apply filters", "Primijeni filtre")
+private val previousPick = label("Previous recommendation", "Prethodni prijedlog")
+private val nextPick = label("Next recommendation", "Sljedeći prijedlog")
+private val savePick = label("Save plan", "Spremi plan")
+private val removePick = label("Remove from saved", "Ukloni iz spremljenih planova")
 
 private fun UiDevice.requireNode(selector: BySelector): UiObject2 =
     checkNotNull(wait(Until.findObject(selector), TIMEOUT_MS)) { "Missing $selector in $currentPackageName" }
@@ -59,6 +65,66 @@ fun MacrobenchmarkScope.finishOnboardingIfShown() {
 
 fun MacrobenchmarkScope.waitForResults() {
     device.requireNode(By.text(ready))
+}
+
+private fun UiDevice.chooseYear(year: Int, target: Int) {
+    tap(By.text(year.toString()))
+    tap(By.text(target.toString()))
+    requireNode(By.text(target.toString()))
+    requireNode(By.desc(settings))
+    requireNode(By.text(ready))
+    waitForIdle()
+}
+
+private fun UiDevice.leaveLimit(days: Int) {
+    tap(By.desc(filters))
+    tapStable(By.text(label("$days days", "$days dana")))
+    tap(By.text(applyFilters))
+    check(wait(Until.gone(By.text(applyFilters)), TIMEOUT_MS))
+    requireNode(By.desc(Pattern.compile("Up to $days days.*|Najviše $days dana.*")))
+    requireNode(By.text(ready))
+}
+
+// A pager can update its controls before accessibility bounds settle. Locate
+// the visible target twice and issue exactly one tap, even for toggles.
+private fun UiDevice.tapStable(selector: BySelector) {
+    val deadline = SystemClock.uptimeMillis() + TIMEOUT_MS
+    while (SystemClock.uptimeMillis() < deadline) {
+        val bounds = findObjects(selector).map { it.visibleBounds }.maxByOrNull { it.width() }
+        SystemClock.sleep(150)
+        if (bounds != null && !bounds.isEmpty && findObjects(selector).any { it.visibleBounds == bounds }) {
+            click(bounds.centerX(), bounds.centerY())
+            waitForIdle(500)
+            return
+        }
+    }
+    error("No stationary $selector in $currentPackageName")
+}
+
+/** Exercise horizontal gestures and restore the clean test package's defaults. */
+fun MacrobenchmarkScope.browseDiscover() = with(device) {
+    val year = Year.now().value
+    chooseYear(year, year + 1)
+    val plan = requireNode(By.text(viewPlan)).visibleBounds
+    val y = (plan.centerY() + requireNode(By.desc(savePick)).visibleBounds.centerY()) / 2
+    val left = displayWidth / 5
+    val right = displayWidth - left
+    requireNode(By.desc(nextPick).enabled(true))
+    swipe(right, y, left, y, 35)
+    requireNode(By.desc(previousPick).enabled(true))
+    waitForIdle()
+    swipe(left, y, right, y, 35)
+    requireNode(By.text(label("LONGEST BREAK", "NAJVIŠE SLOBODNIH DANA")))
+    tapStable(By.desc(savePick))
+    requireNode(By.desc(removePick))
+    tapStable(By.text(viewPlan))
+    requireNode(By.text(label("Plan details", "Detalji plana")))
+    pressBack()
+    tapStable(By.desc(removePick))
+    requireNode(By.desc(savePick))
+    leaveLimit(3)
+    leaveLimit(5)
+    chooseYear(year + 1, year)
 }
 
 /** A short swipe keeps the same gesture usable on small screens and short result lists. */

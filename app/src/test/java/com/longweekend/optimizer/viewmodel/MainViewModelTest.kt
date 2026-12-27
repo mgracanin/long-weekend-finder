@@ -3,7 +3,6 @@ package com.longweekend.optimizer.viewmodel
 import com.longweekend.optimizer.model.ChecklistItem
 import com.longweekend.optimizer.model.SavedPlan
 import com.longweekend.optimizer.model.Country
-import com.longweekend.optimizer.model.Opportunity
 import com.longweekend.optimizer.model.PublicHoliday
 import com.longweekend.optimizer.model.SearchDates
 import com.longweekend.optimizer.model.StoredHolidays
@@ -143,6 +142,9 @@ class MainViewModelTest {
         assertEquals(UiStatus.UNAVAILABLE, viewModel.uiStatus.value)
         assertTrue(viewModel.isOfflineData.value)
         assertTrue(viewModel.opportunities.value.isEmpty())
+        assertTrue(viewModel.discover.value.guided.isEmpty())
+        assertTrue(viewModel.discover.value.moreIdeas.isEmpty())
+        assertEquals(0, viewModel.discover.value.total)
         viewModel.onNetworkChanged(null)
         api.online = true
         viewModel.onNetworkChanged(1L)
@@ -150,6 +152,7 @@ class MainViewModelTest {
         assertEquals(UiStatus.RESULTS, viewModel.uiStatus.value)
         assertFalse(viewModel.offlineSearch.value)
         assertTrue(viewModel.opportunities.value.all { it.countryCode == "BR" })
+        assertEquals("BR", viewModel.discover.value.guided.first().plan.countryCode)
         val requests = api.requests.size
         viewModel.onNetworkChanged(1L)
         advanceUntilIdle()
@@ -329,13 +332,34 @@ class MainViewModelTest {
     }
 
     @Test
+    fun suggestedSortDoesNotChangeDiscover() = runTest(dispatcher) {
+        val vm = viewModelForNextYear()
+        val initial = vm.discover.value
+        assertTrue(initial.guided.isNotEmpty())
+        SortOrder.entries.forEach { order ->
+            vm.setSortOrder(order)
+            assertEquals(initial, vm.discover.value)
+        }
+    }
+
+    @Test
+    fun bookmarksUpdateDiscoverWithoutReordering() = runTest(dispatcher) {
+        val vm = viewModelForNextYear()
+        val initial = vm.discover.value
+        val chosen = initial.guided.first().plan
+        vm.toggleSavePlan(chosen)
+        assertTrue(vm.discover.value.guided.first().plan.isSaved)
+        assertEquals(initial.guided.map { it.plan.id }, vm.discover.value.guided.map { it.plan.id })
+        vm.toggleSavePlan(chosen)
+        assertEquals(initial, vm.discover.value)
+    }
+
+    @Test
     fun topPicksAreDistinctBreaks() = runTest(dispatcher) {
         val viewModel = viewModelForNextYear()
-        val picks = mutableListOf<List<Opportunity>>()
-        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.topPicks.toList(picks) }
-        advanceUntilIdle()
-
-        val top = picks.last()
+        val picks = viewModel.discover.value
+        val top = listOf(picks.guided.first().plan) + picks.moreIdeas
+        assertEquals(viewModel.opportunities.value.size, picks.total)
         assertTrue(top.size in 2..4)
         assertEquals(viewModel.opportunities.value.maxOf { it.totalDays }, top.first().totalDays)
         for ((i, a) in top.withIndex()) for (b in top.drop(i + 1)) {

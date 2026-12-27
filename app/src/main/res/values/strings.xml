@@ -383,6 +383,9 @@
     <string name="holiday_data_refreshed">Holiday data updated</string>
     <string name="holiday_data_failed">Couldn\'t reach the holiday service. Try again when you\'re online.</string>
     <string name="feature_longest">Longest break</string>
+    <string name="feature_value">Best value</string>
+    <string name="feature_previous">Previous recommendation</string>
+    <string name="feature_next">Next recommendation</string>
     <string name="feature_off">%s off</string>
     <string name="feature_cost">with %s of leave</string>
     <string name="feature_day">d</string>

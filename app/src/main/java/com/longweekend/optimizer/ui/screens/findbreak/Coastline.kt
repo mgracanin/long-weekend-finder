@@ -38,9 +38,17 @@ internal val MidnightCoast = CoastColors(
     sea = Color.Black, shore = Color.Black, night = true
 )
 
+internal enum class Landscape { COAST, CABIN, HILLS }
+internal val WinterCoast = DayCoast.copy(sky = Color(0xFF104D50), ridge = Color(0xFF518F89), shore = Color(0xFF09373B))
+internal val TwilightCoast = DayCoast.copy(
+    sky = Color(0xFF17445A), horizon = Color(0xFF406477), ridge = Color(0xFF397285),
+    sea = Color(0xFF245A6C), shore = Color(0xFF092F40), night = true
+)
+internal val MeadowCoast = DayCoast.copy(sky = Color(0xFF234F47), ridge = Color(0xFF639985), sea = Color(0xFF427869))
+
 /** Keep the illustration in the space beside the button, below even a wrapped holiday name. */
 @Composable
-internal fun Coastline(colors: CoastColors, scenery: State<Float>?, modifier: Modifier) {
+internal fun Coastline(colors: CoastColors, scenery: State<Float>?, modifier: Modifier, landscape: Landscape = Landscape.COAST) {
     val glow = remember(colors) {
         Brush.radialGradient(listOf(colors.horizon, colors.sky), Offset(259f, 53f), 53f)
     }
@@ -71,6 +79,10 @@ internal fun Coastline(colors: CoastColors, scenery: State<Float>?, modifier: Mo
                     drawLine(colors.light, Offset(x, y + 1), Offset(x + 4, y - 2), 1.2f)
                 }
             }
+            if (landscape != Landscape.COAST) {
+                drawLandscape(colors, landscape)
+                return@withTransform
+            }
             drawPath(CoastPaths.ridge, colors.ridge)
             drawRect(water,
                 Offset(left, 55f), Size(width, 49f))
@@ -96,6 +108,68 @@ internal fun Coastline(colors: CoastColors, scenery: State<Float>?, modifier: Mo
                 drawOval(colors.shore, Offset(x - 3f, y - height), Size(6f, height + 4f))
             }
         }
+    }
+}
+
+// Geometry is shared across cards and frames in the same 350 x 104 coordinate space.
+private object LandscapePaths {
+    val peaks = Path().apply {
+        moveTo(112f, 104f); lineTo(195f, 46f); lineTo(242f, 72f)
+        lineTo(319f, 25f); lineTo(350f, 56f); lineTo(350f, 104f); close()
+    }
+    val snow = Path().apply {
+        moveTo(295f, 40f); lineTo(319f, 25f); lineTo(339f, 45f)
+        lineTo(319f, 36f); lineTo(314f, 42f); lineTo(309f, 38f); close()
+    }
+    val ridgeHill = Path().apply {
+        moveTo(163f, 104f); quadraticTo(266f, 17f, 350f, 49f); lineTo(350f, 104f); close()
+    }
+    val hill = Path().apply {
+        moveTo(68f, 104f); quadraticTo(176f, 35f, 299f, 104f); close()
+    }
+    val slope = Path().apply {
+        moveTo(145f, 104f); quadraticTo(266f, 56f, 350f, 69f); lineTo(350f, 104f); close()
+    }
+    val foreground = Path().apply {
+        moveTo(251f, 104f); quadraticTo(285f, 84f, 350f, 78f); lineTo(350f, 104f); close()
+    }
+    val cabin = Path().apply {
+        moveTo(218f, 84f); lineTo(218f, 68f); lineTo(232f, 54f)
+        lineTo(269f, 62f); lineTo(269f, 84f); close()
+    }
+    val roof = Path().apply {
+        moveTo(212f, 69f); lineTo(231f, 50f); lineTo(259f, 50f)
+        lineTo(276f, 67f); lineTo(246f, 67f); lineTo(231f, 55f); lineTo(217f, 69f); close()
+    }
+    val fir = Path().apply {
+        moveTo(-10f, 0f); lineTo(-5f, -13f); lineTo(-8f, -13f)
+        lineTo(0f, -35f); lineTo(8f, -13f); lineTo(5f, -13f); lineTo(10f, 0f); close()
+    }
+}
+
+private fun DrawScope.drawLandscape(colors: CoastColors, landscape: Landscape) {
+    val winter = landscape == Landscape.CABIN
+    val snow = if (colors.night) colors.horizon else Color(0xFFBDE0D6)
+    with(LandscapePaths) {
+        if (winter) {
+            drawPath(peaks, colors.ridge)
+            drawPath(LandscapePaths.snow, snow)
+        } else {
+            drawPath(ridgeHill, colors.ridge)
+        }
+        drawPath(hill, colors.sea)
+        drawPath(slope, if (winter) snow else colors.ridge)
+        if (winter) {
+            drawPath(cabin, colors.shore)
+            drawPath(roof, if (colors.night) colors.light else Color(0xFFFFF3DB))
+            drawRect(colors.light, Offset(226f, 71f), Size(8f, 8f))
+            drawRect(colors.light, Offset(249f, 71f), Size(6f, 6f))
+            drawRect(colors.light, Offset(259f, 71f), Size(6f, 6f))
+        }
+        drawPath(foreground, colors.shore)
+        translate(300f, 89f) { drawPath(fir, colors.shore) }
+        translate(319f, 77f) { drawPath(fir, colors.shore) }
+        translate(337f, 84f) { drawPath(fir, colors.shore) }
     }
 }
 

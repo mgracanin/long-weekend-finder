@@ -32,6 +32,8 @@ class BaselineProfileGenerator {
         pressHome()
         startActivityAndWait()
         finishOnboardingIfShown()
+        waitForResults()
+        browseDiscover()
         browseApp()
     }
 }

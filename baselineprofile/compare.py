@@ -5,17 +5,20 @@ import json
 from pathlib import Path
 
 
-def read_report(path):
+def read_report(path, suite):
     report = json.loads(path.read_text(encoding="utf-8-sig"))
     build = report["context"]["build"]
     device = (build["device"], build["model"], build["version"]["sdk"])
     tests = {test["name"]: test for test in report["benchmarks"]}
     metrics = {}
     for mode in ("WithoutProfile", "WithBaselineProfile"):
-        startup = tests["startup" + mode]["metrics"]["timeToInitialDisplayMs"]
-        navigation = tests["navigation" + mode]["sampledMetrics"]["frameDurationCpuMs"]
-        metrics[mode + " startup median"] = startup["median"]
-        metrics[mode + " frame CPU P95"] = navigation["P95"]
+        if suite in ("all", "startup"):
+            startup = tests["startup" + mode]["metrics"]["timeToInitialDisplayMs"]
+            metrics[mode + " startup median"] = startup["median"]
+        for journey in ("navigation", "discover"):
+            if suite in ("all", journey):
+                timing = tests[journey + mode]["sampledMetrics"]["frameDurationCpuMs"]
+                metrics[f"{mode} {journey} frame CPU P95"] = timing["P95"]
     return device, metrics
 
 
@@ -23,11 +26,12 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("before", type=Path)
     parser.add_argument("after", type=Path)
+    parser.add_argument("--suite", choices=("all", "startup", "navigation", "discover"), default="all")
     parser.add_argument("--max-regression-pct", type=float, help="Fail if any metric rises by more than this percentage")
     args = parser.parse_args()
     try:
-        device, before = read_report(args.before)
-        other, after = read_report(args.after)
+        device, before = read_report(args.before, args.suite)
+        other, after = read_report(args.after, args.suite)
     except (OSError, KeyError, ValueError) as error:
         parser.error(f"Cannot read complete benchmark results ({error})")
     if device != other:

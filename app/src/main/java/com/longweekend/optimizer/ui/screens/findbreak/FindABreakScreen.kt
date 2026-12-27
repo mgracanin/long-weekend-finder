@@ -22,6 +22,7 @@ import com.longweekend.optimizer.ui.text.*
 import com.longweekend.optimizer.ui.theme.*
 import com.longweekend.optimizer.viewmodel.MainViewModel
 import com.longweekend.optimizer.viewmodel.UiStatus
+import kotlinx.coroutines.delay
 import java.time.LocalDate
 
 @Composable
@@ -36,8 +37,7 @@ fun FindABreakScreen(
     val dates by viewModel.searchDates.collectAsStateWithLifecycle()
     val year by viewModel.selectedYear.collectAsStateWithLifecycle()
     val allowance by viewModel.annualAllowance.collectAsStateWithLifecycle()
-    val opportunities by viewModel.opportunities.collectAsStateWithLifecycle()
-    val picks by viewModel.topPicks.collectAsStateWithLifecycle()
+    val recommendations by viewModel.discover.collectAsStateWithLifecycle()
     val slow by viewModel.slowSearch.collectAsStateWithLifecycle()
     val status by viewModel.uiStatus.collectAsStateWithLifecycle()
     val offline by viewModel.offlineSearch.collectAsStateWithLifecycle()
@@ -60,13 +60,19 @@ fun FindABreakScreen(
         }
     }
     val today = LocalDate.now()
-    val nextHoliday = holidays.firstOrNull {
-        it.global && it.date.startsWith("$year-") && it.date > today.toString() &&
-            runCatching { LocalDate.parse(it.date) }.isSuccess
+    val nextHoliday = remember(holidays, year, today) {
+        val yearPrefix = "$year-"
+        val currentDate = today.toString()
+        holidays.firstOrNull {
+            it.global && it.date.startsWith(yearPrefix) && it.date > currentDate &&
+                runCatching { LocalDate.parse(it.date) }.isSuccess
+        }
     }
-    val nextPlan = saved.filter { it.planned && it.opportunity.startDate.isAfter(today) }
-        .minByOrNull { it.opportunity.startDate }?.opportunity
-    val planned = viewModel.plannedLeaveDays(saved, year)
+    val nextPlan = remember(saved, today) {
+        saved.asSequence().filter { it.planned && it.opportunity.startDate.isAfter(today) }
+            .minByOrNull { it.opportunity.startDate }?.opportunity
+    }
+    val planned = remember(saved, year) { viewModel.plannedLeaveDays(saved, year) }
 
     Scaffold(
         topBar = {
@@ -93,7 +99,17 @@ fun FindABreakScreen(
             }
             when (status) {
                 UiStatus.LOADING -> {
-                    LinearProgressIndicator(Modifier.fillMaxWidth(), color = TealPrimary)
+                    // A cached year often resolves within a frame. Avoid starting an
+                    // indeterminate animation for it, without delaying the search.
+                    var showProgress by remember { mutableStateOf(lastFeatured == null) }
+                    if (showProgress) {
+                        LinearProgressIndicator(Modifier.fillMaxWidth(), color = TealPrimary)
+                    } else {
+                        LaunchedEffect(Unit) {
+                            delay(120)
+                            showProgress = true
+                        }
+                    }
                     if (slow) Text(stringResource(R.string.holiday_connection_slow), color = TextOnSurfaceVariant)
                 }
                 UiStatus.UNAVAILABLE -> {
@@ -113,19 +129,19 @@ fun FindABreakScreen(
                     OutlinedButton(onClick = onNavigateToSuggested) { Text(stringResource(R.string.action_tips)) }
                 }
                 UiStatus.RESULTS -> {
-                    picks.firstOrNull()?.let { best ->
+                    recommendations.guided.firstOrNull()?.plan?.let { best ->
                         val firstVisit = remember { lastFeatured == null }
                         val arrival = arrivalProgress(best.id, 180, lastFeatured != best.id)
                         val scenery = if (firstVisit && LocalAppColors.current != OledAppColors) {
                             arrivalProgress(Unit, 420, animateInitial = true)
                         } else null
                         LaunchedEffect(best.id) { lastFeatured = best.id }
-                        FeaturedBreak(best, arrival, scenery, { viewModel.toggleSavePlan(best) }, { openPlan(best) })
+                        FeaturedCarousel(recommendations.guided, arrival, scenery, { viewModel.toggleSavePlan(it) }, openPlan)
                     }
-                    if (picks.size > 1) {
+                    if (recommendations.moreIdeas.isNotEmpty()) {
                         Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
                             SectionTitle(stringResource(R.string.more_ideas))
-                            for (idea in picks.drop(1)) {
+                            for (idea in recommendations.moreIdeas) {
                                 IdeaRow(idea) { openPlan(idea) }
                             }
                         }
@@ -135,7 +151,7 @@ fun FindABreakScreen(
                         modifier = Modifier.fillMaxWidth().heightIn(min = 50.dp),
                         colors = ButtonDefaults.outlinedButtonColors(contentColor = TealPrimary)
                     ) {
-                        Text(pluralStringResource(R.plurals.all_options, opportunities.size, opportunities.size))
+                        Text(pluralStringResource(R.plurals.all_options, recommendations.total, recommendations.total))
                         ForwardArrow()
                     }
                 }

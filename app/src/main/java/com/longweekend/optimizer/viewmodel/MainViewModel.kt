@@ -12,6 +12,8 @@ import com.longweekend.optimizer.model.SearchDates
 import com.longweekend.optimizer.model.SavedPlan
 import com.longweekend.optimizer.model.plannedDates
 import com.longweekend.optimizer.model.WorkWeek
+import com.longweekend.optimizer.optimizer.DiscoverRecommendations
+import com.longweekend.optimizer.optimizer.discoverRecommendations
 import com.longweekend.optimizer.optimizer.HolidayBridgeOptimizer
 import com.longweekend.optimizer.repository.HolidayDataStatus
 import com.longweekend.optimizer.repository.HolidayRepository
@@ -116,25 +118,8 @@ class MainViewModel(
     private val _opportunities = MutableStateFlow<List<Opportunity>>(emptyList())
     val opportunities: StateFlow<List<Opportunity>> = _opportunities.asStateFlow()
 
-    /**
-     * Lead with the longest break, then show efficient alternatives in different periods.
-     * Overlapping breaks (e.g. 31 Dec–10 Jan vs 1 Jan–11 Jan) are skipped so picks stay distinct.
-     */
-    val topPicks: StateFlow<List<Opportunity>> = _opportunities
-        .map { list ->
-            val longest = list.maxWithOrNull(
-                compareBy<Opportunity> { it.totalDays }.thenByDescending { it.leaveDays }.thenByDescending { it.startDate }
-            )
-            list.sortedWith(compareByDescending<Opportunity> { it == longest }
-                .thenByDescending { it.efficiency }.thenByDescending { it.totalDays }.thenBy { it.startDate })
-                .fold(mutableListOf<Opportunity>()) { picks, opp ->
-                    val overlaps = picks.any { !opp.startDate.isAfter(it.endDate) && !opp.endDate.isBefore(it.startDate) }
-                    if (!overlaps && picks.size < TOP_PICKS_COUNT) picks.add(opp)
-                    picks
-                }
-                .toList()
-        }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+    private val _discover = MutableStateFlow(DiscoverRecommendations())
+    internal val discover: StateFlow<DiscoverRecommendations> = _discover.asStateFlow()
 
     private val _selectedOpportunity = MutableStateFlow<Opportunity?>(null)
     val selectedOpportunity: StateFlow<Opportunity?> = _selectedOpportunity.asStateFlow()
@@ -238,8 +223,9 @@ class MainViewModel(
     }
 
     fun setSortOrder(order: SortOrder) {
+        if (_sortOrder.value == order) return
         _sortOrder.value = order
-        _opportunities.value = sorted(_opportunities.value)
+        _opportunities.value = sorted(_opportunities.value, order)
     }
 
     fun setAnnualAllowance(days: Int) {
@@ -327,6 +313,7 @@ class MainViewModel(
         _opportunities.value = _opportunities.value.map {
             if (it.id == opp.id) it.copy(isSaved = isNowSaved) else it
         }
+        _discover.value = _discover.value.withBookmarks { if (it.id == opp.id) isNowSaved else it.isSaved }
         if (_selectedOpportunity.value?.id == opp.id) {
             _selectedOpportunity.value = _selectedOpportunity.value?.copy(isSaved = isNowSaved)
         }
@@ -431,13 +418,15 @@ class MainViewModel(
                 if (year in missing) {
                     _holidays.value = emptyList()
                     _opportunities.value = emptyList()
+                    _discover.value = DiscoverRecommendations()
                     _isOfflineData.value = true
                     _offlineSearch.value = true
                     _uiStatus.value = UiStatus.UNAVAILABLE
                     return@launch
                 }
 
-                val bookable = withContext(computeDispatcher) {
+                val order = _sortOrder.value
+                val (bookable, recommendations, holidays) = withContext(computeDispatcher) {
                     val generated = HolidayBridgeOptimizer.generateOpportunities(
                         holidays = calendars.values.flatMap { it.holidays },
                         dates = dates,
@@ -447,13 +436,15 @@ class MainViewModel(
                         weekend = WorkWeek.weekend(if (onboardingDone.value) firstWorkday.value else onboardingWorkday(country))
                     )
                     val today = LocalDate.now()
-                    generated.mapNotNull { opp ->
+                    val plans = generated.mapNotNull { opp ->
                         // Do not infer a cross-year leave budget from missing January dates.
                         if (opp.startDate.year in missing || opp.endDate.year in missing) return@mapNotNull null
                         if (!opp.startDate.isAfter(today)) return@mapNotNull null
                         // Same dates in two countries are different plans.
                         opp.copy(id = "${country.countryCode}_${opp.id}", countryCode = country.countryCode, countryName = country.name)
                     }
+                    val calendar = result.holidays.distinctBy { it.date to it.name }.sortedBy { it.date }
+                    Triple(sorted(plans, order), discoverRecommendations(plans), calendar)
                 }
 
                 if (forceRefresh) {
@@ -463,26 +454,35 @@ class MainViewModel(
 
                 _isOfflineData.value = result.isOffline
                 _offlineSearch.value = calendars.values.any { it.isOffline }
-                _holidays.value = result.holidays
-                    .distinctBy { it.date to it.name }
-                    .sortedBy { it.date }
+                _holidays.value = holidays
+                // A sort change during a refresh must win over the original request.
+                val latest = _sortOrder.value
+                val results = if (order == latest) bookable else sorted(bookable, latest)
                 // Read the latest bookmarks after the search, including any edits made while it ran.
-                val savedIds = savedPlans.value.mapTo(hashSetOf()) { it.opportunity.id }
-                _opportunities.value = sorted(bookable.map { if (it.id in savedIds) it.copy(isSaved = true) else it })
+                val saved = savedPlans.value
+                if (saved.isEmpty()) {
+                    _opportunities.value = results
+                    _discover.value = recommendations
+                } else {
+                    val savedIds = saved.mapTo(hashSetOf()) { it.opportunity.id }
+                    _opportunities.value = results.map { if (it.id in savedIds) it.copy(isSaved = true) else it }
+                    _discover.value = recommendations.withBookmarks { it.id in savedIds }
+                }
                 _uiStatus.value = if (bookable.isEmpty()) UiStatus.EMPTY else UiStatus.RESULTS
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
                 // Don't leave the previous country's/year's breaks on screen
                 _opportunities.value = emptyList()
+                _discover.value = DiscoverRecommendations()
                 _holidays.value = emptyList()
                 _uiStatus.value = UiStatus.ERROR
             }
         }
     }
 
-    private fun sorted(list: List<Opportunity>): List<Opportunity> = list.sortedWith(
-        when (_sortOrder.value) {
+    private fun sorted(list: List<Opportunity>, order: SortOrder): List<Opportunity> = list.sortedWith(
+        when (order) {
             SortOrder.LONGEST_BREAK -> compareByDescending<Opportunity> { it.totalDays }.thenBy { it.leaveDays }
             SortOrder.FEWEST_LEAVE_DAYS -> compareBy<Opportunity> { it.leaveDays }.thenByDescending { it.totalDays }
             SortOrder.UPCOMING_FIRST -> compareBy { it.startDate }
@@ -500,7 +500,6 @@ class MainViewModel(
             }
         }
 
-        private const val TOP_PICKS_COUNT = 4
         private const val MIN_REFRESH_DISPLAY_MS = 900L
     }
 }

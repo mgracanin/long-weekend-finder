@@ -88,18 +88,22 @@ private fun YearPicker(year: Int, currentYear: Int, select: (Int) -> Unit, onCus
             Text(year.toString(), style = MaterialTheme.typography.labelLarge, color = TextOnSurface)
             Icon(Icons.Default.ExpandMore, null, Modifier.size(16.dp), tint = TextOnSurfaceVariant)
         }
-        DropdownMenu(expanded = yearsOpen, onDismissRequest = { yearsOpen = false }) {
-            DropdownMenuItem(
-                text = { Text(stringResource(R.string.custom_dates)) },
-                leadingIcon = { Icon(Icons.Default.DateRange, null) },
-                onClick = { yearsOpen = false; onCustom() }
-            )
-            HorizontalDivider()
-            Planning.years(currentYear).forEach { option ->
-                DropdownMenuItem(text = { Text(option.toString()) }, onClick = {
-                    yearsOpen = false
-                    select(option)
-                })
+        // A selection replaces the results immediately. Remove the popup in
+        // the same frame so its exit doesn't compete with the new card layout.
+        key(year) {
+            DropdownMenu(expanded = yearsOpen, onDismissRequest = { yearsOpen = false }) {
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.custom_dates)) },
+                    leadingIcon = { Icon(Icons.Default.DateRange, null) },
+                    onClick = { yearsOpen = false; onCustom() }
+                )
+                HorizontalDivider()
+                Planning.years(currentYear).forEach { option ->
+                    DropdownMenuItem(text = { Text(option.toString()) }, onClick = {
+                        yearsOpen = false
+                        select(option)
+                    })
+                }
             }
         }
     }
