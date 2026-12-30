@@ -14,6 +14,10 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.longweekend.optimizer.R
 import com.longweekend.optimizer.model.Opportunity
@@ -64,23 +68,34 @@ internal fun FeaturedCarousel(
                 val pick = picks[page]
                 FeaturedBreak(pick, arrival, scenery, { save(pick.plan) }, { open(pick.plan) })
             }
-            CarouselControls(pager)
+            CarouselControls(pager, picks)
         }
     }
 }
 
 // Limit page changes to the controls. Update once the gesture has settled.
 @Composable
-private fun CarouselControls(pager: PagerState) {
+private fun CarouselControls(pager: PagerState, picks: List<GuidedPick>) {
     val scope = rememberCoroutineScope()
     val current = pager.settledPage
+    val position = stringResource(
+        R.string.feature_position, current + 1, picks.size, stringResource(picks[current].reason.labelRes)
+    )
     Row(verticalAlignment = Alignment.CenterVertically) {
         IconButton(enabled = current > 0, onClick = {
             scope.launch { pager.animateScrollToPage(current - 1) }
         }) {
             Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, stringResource(R.string.feature_previous))
         }
-        Row(Modifier.padding(horizontal = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        // One status for all dots. Keep the pager's scroll actions and the arrows independently accessible.
+        Row(
+            Modifier.semantics {
+                contentDescription = position
+                liveRegion = LiveRegionMode.Polite
+            }.padding(horizontal = 10.dp).heightIn(min = 48.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
             repeat(pager.pageCount) { index ->
                 val active = index == current
                 Spacer(Modifier.size(if (active) 20.dp else 6.dp, 6.dp)

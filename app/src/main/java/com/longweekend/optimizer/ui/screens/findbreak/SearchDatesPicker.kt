@@ -2,6 +2,7 @@
 
 package com.longweekend.optimizer.ui.screens.findbreak
 
+import com.longweekend.optimizer.ui.LocalToday
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -38,8 +39,9 @@ internal fun SearchDatesPicker(
     onDismiss: () -> Unit,
     onApply: (SearchDates) -> Unit
 ) {
-    val tomorrow = LocalDate.now().plusDays(1)
-    val years = Planning.years(LocalDate.now().year)
+    val today = LocalToday.current
+    val tomorrow = today.plusDays(1)
+    val years = Planning.years(today.year)
     val selectable = remember(tomorrow) {
         val earliest = tomorrow.utcMillis()
         object : SelectableDates {
@@ -48,17 +50,19 @@ internal fun SearchDatesPicker(
     }
     val start = dates?.start?.takeUnless { it < tomorrow }
     val initialMonth = start ?: maxOf(tomorrow, LocalDate.of(year, 1, 1))
-    val state = rememberDateRangePickerState(
-        initialSelectedStartDateMillis = start?.utcMillis(),
-        initialSelectedEndDateMillis = if (start != null) dates.end.utcMillis() else null,
-        initialDisplayedMonthMillis = initialMonth.utcMillis(),
-        yearRange = years,
-        selectableDates = selectable
-    )
+    val state = key(today) {
+        rememberDateRangePickerState(
+            initialSelectedStartDateMillis = start?.utcMillis(),
+            initialSelectedEndDateMillis = if (start != null) dates.end.utcMillis() else null,
+            initialDisplayedMonthMillis = initialMonth.utcMillis(),
+            yearRange = years,
+            selectableDates = selectable
+        )
+    }
     val from = state.selectedStartDateMillis?.date()
     val to = state.selectedEndDateMillis?.date()
     val complete = from != null && to != null
-    val valid = from != null && to != null && from >= tomorrow && to >= from.plusDays(3)
+    val valid = from != null && to != null && from >= tomorrow && to >= from.plusDays(SearchDates.MIN_DAYS - 1)
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         Surface(Modifier.fillMaxSize()) {
             Column(Modifier.safeDrawingPadding().imePadding()) {

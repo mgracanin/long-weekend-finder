@@ -385,6 +385,7 @@
     <string name="feature_longest">Longest break</string>
     <string name="feature_value">Best value</string>
     <string name="feature_previous">Previous recommendation</string>
+    <string name="feature_position">Recommendation %1$d of %2$d. %3$s</string>
     <string name="feature_next">Next recommendation</string>
     <string name="feature_off">%s off</string>
     <string name="feature_cost">with %s of leave</string>
@@ -443,4 +444,6 @@
     <string name="onboarding_budget">We’ll look for breaks using up to %s of leave.</string>
     <string name="onboarding_example">Example · Croatia · May 2027</string>
     <string name="holiday_connection_slow">The connection is slow. Checking for holiday dates…</string>
+    <string name="dates_shortened">Your date range now starts tomorrow. The end date is unchanged.</string>
+    <string name="period_reset">Your selected period has expired. Showing all upcoming breaks for the selected year.</string>
 </resources>

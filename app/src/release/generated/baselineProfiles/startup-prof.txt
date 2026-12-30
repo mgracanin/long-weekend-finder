@@ -17258,7 +17258,7 @@ SPLcom/longweekend/optimizer/optimizer/HolidayBridgeOptimizer;-><clinit>()V
 SPLcom/longweekend/optimizer/optimizer/HolidayBridgeOptimizer;-><init>()V
 SPLcom/longweekend/optimizer/optimizer/HolidayBridgeOptimizer;->generateOpportunities$isWeekend(Ljava/util/Set;Ljava/time/LocalDate;)Z
 SPLcom/longweekend/optimizer/optimizer/HolidayBridgeOptimizer;->generateOpportunities$lambda$1(Ljava/util/Map;Ljava/util/Set;Ljava/time/LocalDate;)Z
-HSPLcom/longweekend/optimizer/optimizer/HolidayBridgeOptimizer;->generateOpportunities(Ljava/util/List;IILjava/lang/String;Ljava/util/Set;Lcom/longweekend/optimizer/model/SearchDates;)Ljava/util/List;
+HSPLcom/longweekend/optimizer/optimizer/HolidayBridgeOptimizer;->generateOpportunities(Ljava/util/List;IILjava/lang/String;Ljava/util/Set;Lcom/longweekend/optimizer/model/SearchDates;Ljava/time/LocalDate;Ljava/util/Set;)Ljava/util/List;
 SPLcom/longweekend/optimizer/optimizer/HolidayBridgeOptimizer;->overlaps(Lcom/longweekend/optimizer/model/Opportunity;Lcom/longweekend/optimizer/model/Opportunity;)Z
 SPLcom/longweekend/optimizer/optimizer/HolidayBridgeOptimizer;->paretoFront(Ljava/util/List;)Ljava/util/List;
 Lcom/longweekend/optimizer/optimizer/HolidayBridgeOptimizer$$ExternalSyntheticLambda0;
@@ -17792,7 +17792,7 @@ SPLcom/longweekend/optimizer/ui/screens/findbreak/DiscoverFiltersKt$DiscoverFilt
 Lcom/longweekend/optimizer/ui/screens/findbreak/FeaturedCarouselKt;
 SPLcom/longweekend/optimizer/ui/screens/findbreak/FeaturedCarouselKt;->$r8$lambda$75NsUqrLlZI4AT_BOr6EQWzDMUQ(Ljava/util/List;Landroidx/compose/runtime/State;Landroidx/compose/runtime/State;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;Landroidx/compose/foundation/pager/PagerScope;ILandroidx/compose/runtime/Composer;I)Lkotlin/Unit;
 SPLcom/longweekend/optimizer/ui/screens/findbreak/FeaturedCarouselKt;->$r8$lambda$qKTJWZb96P8oWcg6Yl6ciIbFK0Y(Ljava/util/List;)I
-SPLcom/longweekend/optimizer/ui/screens/findbreak/FeaturedCarouselKt;->CarouselControls(Landroidx/compose/foundation/pager/PagerState;Landroidx/compose/runtime/Composer;I)V
+SPLcom/longweekend/optimizer/ui/screens/findbreak/FeaturedCarouselKt;->CarouselControls(Landroidx/compose/foundation/pager/PagerState;Ljava/util/List;Landroidx/compose/runtime/Composer;I)V
 SPLcom/longweekend/optimizer/ui/screens/findbreak/FeaturedCarouselKt;->FeaturedCarousel$lambda$10$0(Ljava/util/List;Landroidx/compose/runtime/State;Landroidx/compose/runtime/State;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;Landroidx/compose/foundation/pager/PagerScope;ILandroidx/compose/runtime/Composer;I)Lkotlin/Unit;
 SPLcom/longweekend/optimizer/ui/screens/findbreak/FeaturedCarouselKt;->FeaturedCarousel$lambda$11(Ljava/util/List;Landroidx/compose/runtime/State;Landroidx/compose/runtime/State;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;ILandroidx/compose/runtime/Composer;I)Lkotlin/Unit;
 SPLcom/longweekend/optimizer/ui/screens/findbreak/FeaturedCarouselKt;->FeaturedCarousel$lambda$5$0(Ljava/util/List;)I
@@ -18170,8 +18170,8 @@ SPLcom/longweekend/optimizer/ui/theme/TypeKt;-><clinit>()V
 SPLcom/longweekend/optimizer/ui/theme/TypeKt;->getTypography()Landroidx/compose/material3/Typography;
 Lcom/longweekend/optimizer/viewmodel/MainViewModel;
 SPLcom/longweekend/optimizer/viewmodel/MainViewModel;-><clinit>()V
-SPLcom/longweekend/optimizer/viewmodel/MainViewModel;-><init>(Lcom/longweekend/optimizer/repository/HolidayRepository;Lcom/longweekend/optimizer/repository/SavedPlansRepository;Lcom/longweekend/optimizer/repository/SettingsRepository;Lkotlinx/coroutines/CoroutineDispatcher;)V
-SPLcom/longweekend/optimizer/viewmodel/MainViewModel;-><init>(Lcom/longweekend/optimizer/repository/HolidayRepository;Lcom/longweekend/optimizer/repository/SavedPlansRepository;Lcom/longweekend/optimizer/repository/SettingsRepository;Lkotlinx/coroutines/CoroutineDispatcher;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+SPLcom/longweekend/optimizer/viewmodel/MainViewModel;-><init>(Lcom/longweekend/optimizer/repository/HolidayRepository;Lcom/longweekend/optimizer/repository/SavedPlansRepository;Lcom/longweekend/optimizer/repository/SettingsRepository;Lkotlinx/coroutines/CoroutineDispatcher;Lkotlin/jvm/functions/Function0;)V
+SPLcom/longweekend/optimizer/viewmodel/MainViewModel;-><init>(Lcom/longweekend/optimizer/repository/HolidayRepository;Lcom/longweekend/optimizer/repository/SavedPlansRepository;Lcom/longweekend/optimizer/repository/SettingsRepository;Lkotlinx/coroutines/CoroutineDispatcher;Lkotlin/jvm/functions/Function0;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 SPLcom/longweekend/optimizer/viewmodel/MainViewModel;->access$countryFor(Lcom/longweekend/optimizer/viewmodel/MainViewModel;Ljava/lang/String;)Lcom/longweekend/optimizer/model/Country;
 SPLcom/longweekend/optimizer/viewmodel/MainViewModel;->access$getComputeDispatcher$p(Lcom/longweekend/optimizer/viewmodel/MainViewModel;)Lkotlinx/coroutines/CoroutineDispatcher;
 SPLcom/longweekend/optimizer/viewmodel/MainViewModel;->access$getRepository$p(Lcom/longweekend/optimizer/viewmodel/MainViewModel;)Lcom/longweekend/optimizer/repository/HolidayRepository;

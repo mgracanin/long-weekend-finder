@@ -2,6 +2,18 @@ package com.longweekend.optimizer.model
 
 import java.time.LocalDate
 
+/** The optimizer emits one day per date in chronological order. Store the leave offsets
+ * explicitly so two schedules with the same leave count cannot share a bookmark. */
+internal fun opportunityId(start: LocalDate, end: LocalDate, days: List<DayStripItem>): String =
+    buildString {
+        append("opp_").append(start).append('_').append(end).append("_leave")
+        days.forEachIndexed { offset, day ->
+            if (day.type == DayType.ANNUAL_LEAVE) append('_').append(offset)
+        }
+    }
+
+internal fun String.inCountry(countryCode: String) = "${countryCode}_$this"
+
 /**
  * A suggested break. Holds data only: titles, badges and date ranges are formatted by the UI
  * in the current language (see ui/text/BreakTexts.kt).

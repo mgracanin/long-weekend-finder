@@ -401,6 +401,7 @@
     <string name="feature_longest">Najviše slobodnih dana</string>
     <string name="feature_value">Najbolji omjer</string>
     <string name="feature_previous">Prethodni prijedlog</string>
+    <string name="feature_position">Prijedlog %1$d od %2$d. %3$s</string>
     <string name="feature_next">Sljedeći prijedlog</string>
     <string name="feature_off">%s odmora</string>
     <string name="feature_cost">uz %s godišnjeg odmora</string>
@@ -461,4 +462,6 @@
     <string name="onboarding_budget">Za početak tražimo odmore s najviše %s godišnjeg.</string>
     <string name="onboarding_example">Primjer · Hrvatska · svibanj 2027.</string>
     <string name="holiday_connection_slow">Veza je spora. Dohvaćamo blagdane…</string>
+    <string name="dates_shortened">Odabrano razdoblje sada počinje sutra. Završni datum ostaje isti.</string>
+    <string name="period_reset">Odabrano razdoblje je isteklo. Prikazujemo sve nadolazeće odmore za odabranu godinu.</string>
 </resources>

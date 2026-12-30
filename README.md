@@ -21,7 +21,11 @@
   <a href="PRIVACY.md"><img src="https://img.shields.io/badge/ads%20%26%20tracking-none-0B4F4A" alt="No ads or tracking"></a>
 </p>
 
-## Plan a break in 1.6.0
+## Plan a break in 1.6.1
+
+Discover keeps upcoming breaks in the results even when a longer option has already started. Recommendations refresh when the local date changes. TalkBack announces each card’s position and why it was chosen.
+
+Saved plans now distinguish the exact days of leave you book, so checklist ticks stay with the right dates.
 
 Swipe the featured card on **Discover** or use the arrows to compare up to four recommendations. Depending on your dates, you can compare the longest break with an efficient use of leave, a summer break or an upcoming opportunity. Save a plan directly from the card or scroll down for **More ideas**.
 
@@ -174,6 +178,14 @@ Use a connected Android 13+ test device with English or Croatian UI. The test bu
 ```
 
 Each compilation mode runs ten cold launches, five Discover journeys and five navigation journeys. One mode uses no precompilation and the other requires the packaged Baseline Profile. Setup completes onboarding before timed launches.
+
+To isolate the carousel, run the focused benchmarks on a device with multiple recommendations for next year.
+
+```bash
+./gradlew :baselineprofile:connectedBenchmarkReleaseAndroidTest "-Pandroid.testInstrumentationRunnerArguments.class=com.longweekend.optimizer.baselineprofile.CarouselBenchmark"
+```
+
+Each test requires the packaged Baseline Profile and starts a fresh process for each of five iterations. The first test measures one forward swipe. The second warms up with a round trip, then measures two round trips. Both exclude onboarding and year selection. Compare the same test across builds using the AndroidX report and Perfetto traces. Avoid resetting `gfxinfo` immediately before input because that affected initial frame times on the emulator.
 
 The Discover journey switches to next year, swipes both ways, bookmarks a recommendation, opens its details, removes the bookmark and changes the leave limit from five days to three and back. It restores the current year. Use a test calendar with multiple recommendations next year. The navigation journey opens Suggested Breaks, Plan Details, Holidays, Saved and Settings, scrolls and returns to Discover. Missing screens fail the test. Use the captured Perfetto traces to investigate individual frames within each journey.
 

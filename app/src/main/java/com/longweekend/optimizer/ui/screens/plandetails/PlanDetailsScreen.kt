@@ -51,6 +51,7 @@ import com.longweekend.optimizer.ui.components.MetricBentoStrip
 import com.longweekend.optimizer.ui.components.MonthCalendarView
 import com.longweekend.optimizer.ui.theme.*
 import com.longweekend.optimizer.viewmodel.MainViewModel
+import java.time.LocalDate
 import java.time.YearMonth
 import java.time.format.DateTimeFormatter
 import java.util.Locale
@@ -78,17 +79,20 @@ fun PlanDetailsScreen(
     }
 
     // Unsaved plans keep ticks locally; saved plans read and write the persisted checklist
-    val localChecks = remember(opportunity.id) { leaveDates.map { false }.toMutableStateList() }
-    val checkedItems: List<Boolean> = savedPlan?.checklistItems?.map { it.isChecked } ?: localChecks
-    val setChecked: (Int, Boolean) -> Unit = { idx, checked ->
+    var localChecks by remember(opportunity.id) { mutableStateOf(emptySet<LocalDate>()) }
+    val checkedDates = remember(savedPlan) {
+        savedPlan?.checklistItems?.filter { it.isChecked }?.mapTo(mutableSetOf()) { it.date }
+    } ?: localChecks
+    val setChecked: (LocalDate, Boolean) -> Unit = { date, checked ->
         if (savedPlan != null) {
-            viewModel.updateChecklistItem(opportunity.id, idx, checked)
-        } else if (idx in localChecks.indices) {
-            localChecks[idx] = checked
+            viewModel.updateChecklistItem(opportunity.id, date, checked)
+        } else {
+            localChecks = if (checked) localChecks + date else localChecks - date
         }
     }
     val toggleSave: () -> Unit = {
-        viewModel.toggleSavePlan(opportunity, localChecks.toList())
+        localChecks = checkedDates
+        viewModel.toggleSavePlan(opportunity, checkedDates)
         showSavedBanner = !isSaved
     }
 
@@ -232,15 +236,15 @@ fun PlanDetailsScreen(
                         }
 
                         // Checkable Task List
-                        leaveDates.forEachIndexed { idx, day ->
-                            val isChecked = checkedItems.getOrElse(idx) { false }
+                        leaveDates.forEach { day ->
+                            val isChecked = day.date in checkedDates
                             val dayFormatted = formatDate(day.date, R.string.pattern_full_date).replaceFirstChar { it.titlecase(appLocale()) }
 
                             Surface(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .clip(RoundedCornerShape(10.dp))
-                                    .clickable { setChecked(idx, !isChecked) },
+                                    .clickable { setChecked(day.date, !isChecked) },
                                 color = SurfaceContainerLow
                             ) {
                                 // Status sits under the date (not in a side pill), so every row has the
@@ -254,7 +258,7 @@ fun PlanDetailsScreen(
                                 ) {
                                     Checkbox(
                                         checked = isChecked,
-                                        onCheckedChange = { checked -> setChecked(idx, checked) },
+                                        onCheckedChange = { checked -> setChecked(day.date, checked) },
                                         colors = CheckboxDefaults.colors(
                                             checkedColor = TealPrimary,
                                             checkmarkColor = TealOnPrimary

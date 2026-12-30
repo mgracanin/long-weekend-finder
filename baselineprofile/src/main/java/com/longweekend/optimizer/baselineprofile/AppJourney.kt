@@ -29,8 +29,11 @@ private val settings = label("Settings", "Postavke")
 private val saved = label("Saved", "Spremljeno")
 private val filters = Pattern.compile("Up to .* of leave.*|Najviše .* godišnjeg odmora.*")
 private val applyFilters = label("Apply filters", "Primijeni filtre")
-private val previousPick = label("Previous recommendation", "Prethodni prijedlog")
 private val nextPick = label("Next recommendation", "Sljedeći prijedlog")
+private val bookmarkPick = label("Save plan", "Spremi plan", "Remove from saved", "Ukloni iz spremljenih planova")
+private fun position(page: Int) = By.desc(Pattern.compile(
+    """(?:Recommendation $page of|Prijedlog $page od) [2-4]\. .+"""
+))
 private val savePick = label("Save plan", "Spremi plan")
 private val removePick = label("Remove from saved", "Ukloni iz spremljenih planova")
 
@@ -101,19 +104,39 @@ private fun UiDevice.tapStable(selector: BySelector) {
     error("No stationary $selector in $currentPackageName")
 }
 
+internal fun MacrobenchmarkScope.prepareCarousel(): CarouselGestures {
+    val year = Year.now().value
+    device.chooseYear(year, year + 1)
+    device.requireNode(By.desc(nextPick).enabled(true))
+    device.requireNode(position(1))
+    // Both pages occupy the same viewport. Read coordinates once, outside the timed gestures.
+    val plan = device.requireNode(By.text(viewPlan)).visibleBounds
+    val bookmark = device.requireNode(By.desc(bookmarkPick)).visibleBounds
+    return CarouselGestures(device, (plan.centerY() + bookmark.centerY()) / 2)
+}
+
+internal class CarouselGestures(private val device: UiDevice, private val y: Int) {
+    private val left = device.displayWidth / 5
+    private val right = device.displayWidth - left
+
+    fun forward() = move(right, left, 2)
+
+    fun roundTrip() {
+        forward()
+        move(left, right, 1)
+    }
+
+    private fun move(from: Int, to: Int, page: Int) {
+        check(device.swipe(from, y, to, y, 35))
+        device.requireNode(position(page))
+        device.waitForIdle(500)
+    }
+}
+
 /** Exercise horizontal gestures and restore the clean test package's defaults. */
 fun MacrobenchmarkScope.browseDiscover() = with(device) {
     val year = Year.now().value
-    chooseYear(year, year + 1)
-    val plan = requireNode(By.text(viewPlan)).visibleBounds
-    val y = (plan.centerY() + requireNode(By.desc(savePick)).visibleBounds.centerY()) / 2
-    val left = displayWidth / 5
-    val right = displayWidth - left
-    requireNode(By.desc(nextPick).enabled(true))
-    swipe(right, y, left, y, 35)
-    requireNode(By.desc(previousPick).enabled(true))
-    waitForIdle()
-    swipe(left, y, right, y, 35)
+    prepareCarousel().roundTrip()
     requireNode(By.text(label("LONGEST BREAK", "NAJVIŠE SLOBODNIH DANA")))
     tapStable(By.desc(savePick))
     requireNode(By.desc(removePick))

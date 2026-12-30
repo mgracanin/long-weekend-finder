@@ -1,6 +1,12 @@
 package com.longweekend.optimizer
 
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
 import android.graphics.Color
+import android.widget.Toast
+import androidx.core.content.ContextCompat
 import android.net.ConnectivityManager
 import android.net.Network
 import android.net.NetworkCapabilities
@@ -19,7 +25,9 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
+import com.longweekend.optimizer.ui.LocalToday
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
@@ -29,6 +37,7 @@ import com.longweekend.optimizer.ui.theme.LongWeekendTheme
 import com.longweekend.optimizer.ui.theme.applyNightMode
 import com.longweekend.optimizer.viewmodel.MainViewModel
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.awaitCancellation
 
 // AppCompatActivity applies the in-app language and appearance chosen in the profile
 class MainActivity : AppCompatActivity() {
@@ -59,10 +68,39 @@ class MainActivity : AppCompatActivity() {
             viewModel.themeMode.value.applyNightMode()
             showApp(viewModel)
             ready = true
+            launch {
+                repeatOnLifecycle(Lifecycle.State.RESUMED) {
+                    observeDateChanges(viewModel)
+                }
+            }
             val connectivity = getSystemService(ConnectivityManager::class.java) ?: return@launch
             repeatOnLifecycle(Lifecycle.State.STARTED) {
                 connectivity.validatedNetwork().collect { viewModel.onNetworkChanged(it) }
             }
+        }
+    }
+
+    private suspend fun observeDateChanges(viewModel: MainViewModel) {
+        fun refreshDate() {
+            if (viewModel.onLocalDateChanged()) {
+                val message = if (viewModel.searchDates.value != null) R.string.dates_shortened
+                    else R.string.period_reset
+                Toast.makeText(this, message, Toast.LENGTH_LONG).show()
+            }
+        }
+        val receiver = object : BroadcastReceiver() {
+            override fun onReceive(context: Context, intent: Intent) = refreshDate()
+        }
+        val filter = IntentFilter(Intent.ACTION_DATE_CHANGED).apply {
+            addAction(Intent.ACTION_TIME_CHANGED)
+            addAction(Intent.ACTION_TIMEZONE_CHANGED)
+        }
+        ContextCompat.registerReceiver(this, receiver, filter, ContextCompat.RECEIVER_NOT_EXPORTED)
+        try {
+            refreshDate()
+            awaitCancellation()
+        } finally {
+            unregisterReceiver(receiver)
         }
     }
 
@@ -81,7 +119,10 @@ class MainActivity : AppCompatActivity() {
         setContent {
             val themeMode by viewModel.themeMode.collectAsStateWithLifecycle()
             LongWeekendTheme(darkTheme = isSystemInDarkTheme(), oled = themeMode == ThemeMode.OLED) {
-                AppNavigation(viewModel = viewModel)
+                val today by viewModel.today.collectAsStateWithLifecycle()
+                CompositionLocalProvider(LocalToday provides today) {
+                    AppNavigation(viewModel = viewModel)
+                }
             }
         }
     }

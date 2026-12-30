@@ -20677,7 +20677,7 @@ SPLcom/longweekend/optimizer/optimizer/HolidayBridgeOptimizer;-><clinit>()V
 SPLcom/longweekend/optimizer/optimizer/HolidayBridgeOptimizer;-><init>()V
 SPLcom/longweekend/optimizer/optimizer/HolidayBridgeOptimizer;->generateOpportunities$isWeekend(Ljava/util/Set;Ljava/time/LocalDate;)Z
 SPLcom/longweekend/optimizer/optimizer/HolidayBridgeOptimizer;->generateOpportunities$lambda$1(Ljava/util/Map;Ljava/util/Set;Ljava/time/LocalDate;)Z
-HSPLcom/longweekend/optimizer/optimizer/HolidayBridgeOptimizer;->generateOpportunities(Ljava/util/List;IILjava/lang/String;Ljava/util/Set;Lcom/longweekend/optimizer/model/SearchDates;)Ljava/util/List;
+HSPLcom/longweekend/optimizer/optimizer/HolidayBridgeOptimizer;->generateOpportunities(Ljava/util/List;IILjava/lang/String;Ljava/util/Set;Lcom/longweekend/optimizer/model/SearchDates;Ljava/time/LocalDate;Ljava/util/Set;)Ljava/util/List;
 HSPLcom/longweekend/optimizer/optimizer/HolidayBridgeOptimizer;->overlaps(Lcom/longweekend/optimizer/model/Opportunity;Lcom/longweekend/optimizer/model/Opportunity;)Z
 HSPLcom/longweekend/optimizer/optimizer/HolidayBridgeOptimizer;->paretoFront(Ljava/util/List;)Ljava/util/List;
 Lcom/longweekend/optimizer/optimizer/HolidayBridgeOptimizer$$ExternalSyntheticLambda0;
@@ -20793,7 +20793,7 @@ SPLcom/longweekend/optimizer/repository/SavedPlansRepository;->access$getInstanc
 SPLcom/longweekend/optimizer/repository/SavedPlansRepository;->access$setInstance$cp(Lcom/longweekend/optimizer/repository/SavedPlansRepository;)V
 SPLcom/longweekend/optimizer/repository/SavedPlansRepository;->getSavedPlans()Lkotlinx/coroutines/flow/StateFlow;
 SPLcom/longweekend/optimizer/repository/SavedPlansRepository;->loadSavedPlans()Ljava/util/List;
-PLcom/longweekend/optimizer/repository/SavedPlansRepository;->toggleSavePlan(Lcom/longweekend/optimizer/model/Opportunity;Ljava/util/List;)Z
+PLcom/longweekend/optimizer/repository/SavedPlansRepository;->toggleSavePlan(Lcom/longweekend/optimizer/model/Opportunity;Ljava/util/Set;)Z
 PLcom/longweekend/optimizer/repository/SavedPlansRepository;->updateSavedPlans$lambda$0(Lcom/longweekend/optimizer/repository/SavedPlansRepository;Ljava/util/List;)V
 PLcom/longweekend/optimizer/repository/SavedPlansRepository;->updateSavedPlans(Ljava/util/List;)V
 PLcom/longweekend/optimizer/repository/SavedPlansRepository$$ExternalSyntheticLambda0;-><init>(Lcom/longweekend/optimizer/repository/SavedPlansRepository;Ljava/util/List;)V
@@ -21525,8 +21525,8 @@ SPLcom/longweekend/optimizer/ui/screens/findbreak/FeaturedCarouselKt;->$r8$lambd
 PLcom/longweekend/optimizer/ui/screens/findbreak/FeaturedCarouselKt;->$r8$lambda$7i8A7CL5a9vB0rymCQiAx1-YoMs(Lkotlin/jvm/functions/Function1;Lcom/longweekend/optimizer/optimizer/GuidedPick;)Lkotlin/Unit;
 SPLcom/longweekend/optimizer/ui/screens/findbreak/FeaturedCarouselKt;->$r8$lambda$qKTJWZb96P8oWcg6Yl6ciIbFK0Y(Ljava/util/List;)I
 PLcom/longweekend/optimizer/ui/screens/findbreak/FeaturedCarouselKt;->$r8$lambda$urlxkSxU2ITSlooRJXfHyfQZqMU(Lkotlin/jvm/functions/Function1;Lcom/longweekend/optimizer/optimizer/GuidedPick;)Lkotlin/Unit;
-PLcom/longweekend/optimizer/ui/screens/findbreak/FeaturedCarouselKt;->CarouselControls$lambda$1(Landroidx/compose/foundation/pager/PagerState;ILandroidx/compose/runtime/Composer;I)Lkotlin/Unit;
-SPLcom/longweekend/optimizer/ui/screens/findbreak/FeaturedCarouselKt;->CarouselControls(Landroidx/compose/foundation/pager/PagerState;Landroidx/compose/runtime/Composer;I)V
+PLcom/longweekend/optimizer/ui/screens/findbreak/FeaturedCarouselKt;->CarouselControls$lambda$1(Landroidx/compose/foundation/pager/PagerState;Ljava/util/List;ILandroidx/compose/runtime/Composer;I)Lkotlin/Unit;
+SPLcom/longweekend/optimizer/ui/screens/findbreak/FeaturedCarouselKt;->CarouselControls(Landroidx/compose/foundation/pager/PagerState;Ljava/util/List;Landroidx/compose/runtime/Composer;I)V
 PLcom/longweekend/optimizer/ui/screens/findbreak/FeaturedCarouselKt;->FeaturedCarousel$lambda$10$0$0$0(Lkotlin/jvm/functions/Function1;Lcom/longweekend/optimizer/optimizer/GuidedPick;)Lkotlin/Unit;
 PLcom/longweekend/optimizer/ui/screens/findbreak/FeaturedCarouselKt;->FeaturedCarousel$lambda$10$0$1$0(Lkotlin/jvm/functions/Function1;Lcom/longweekend/optimizer/optimizer/GuidedPick;)Lkotlin/Unit;
 SPLcom/longweekend/optimizer/ui/screens/findbreak/FeaturedCarouselKt;->FeaturedCarousel$lambda$10$0(Ljava/util/List;Landroidx/compose/runtime/State;Landroidx/compose/runtime/State;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;Landroidx/compose/foundation/pager/PagerScope;ILandroidx/compose/runtime/Composer;I)Lkotlin/Unit;
@@ -22500,8 +22500,8 @@ SPLcom/longweekend/optimizer/ui/theme/TypeKt;-><clinit>()V
 SPLcom/longweekend/optimizer/ui/theme/TypeKt;->getTypography()Landroidx/compose/material3/Typography;
 Lcom/longweekend/optimizer/viewmodel/MainViewModel;
 SPLcom/longweekend/optimizer/viewmodel/MainViewModel;-><clinit>()V
-SPLcom/longweekend/optimizer/viewmodel/MainViewModel;-><init>(Lcom/longweekend/optimizer/repository/HolidayRepository;Lcom/longweekend/optimizer/repository/SavedPlansRepository;Lcom/longweekend/optimizer/repository/SettingsRepository;Lkotlinx/coroutines/CoroutineDispatcher;)V
-SPLcom/longweekend/optimizer/viewmodel/MainViewModel;-><init>(Lcom/longweekend/optimizer/repository/HolidayRepository;Lcom/longweekend/optimizer/repository/SavedPlansRepository;Lcom/longweekend/optimizer/repository/SettingsRepository;Lkotlinx/coroutines/CoroutineDispatcher;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+SPLcom/longweekend/optimizer/viewmodel/MainViewModel;-><init>(Lcom/longweekend/optimizer/repository/HolidayRepository;Lcom/longweekend/optimizer/repository/SavedPlansRepository;Lcom/longweekend/optimizer/repository/SettingsRepository;Lkotlinx/coroutines/CoroutineDispatcher;Lkotlin/jvm/functions/Function0;)V
+SPLcom/longweekend/optimizer/viewmodel/MainViewModel;-><init>(Lcom/longweekend/optimizer/repository/HolidayRepository;Lcom/longweekend/optimizer/repository/SavedPlansRepository;Lcom/longweekend/optimizer/repository/SettingsRepository;Lkotlinx/coroutines/CoroutineDispatcher;Lkotlin/jvm/functions/Function0;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 SPLcom/longweekend/optimizer/viewmodel/MainViewModel;->access$countryFor(Lcom/longweekend/optimizer/viewmodel/MainViewModel;Ljava/lang/String;)Lcom/longweekend/optimizer/model/Country;
 SPLcom/longweekend/optimizer/viewmodel/MainViewModel;->access$getComputeDispatcher$p(Lcom/longweekend/optimizer/viewmodel/MainViewModel;)Lkotlinx/coroutines/CoroutineDispatcher;
 SPLcom/longweekend/optimizer/viewmodel/MainViewModel;->access$getRepository$p(Lcom/longweekend/optimizer/viewmodel/MainViewModel;)Lcom/longweekend/optimizer/repository/HolidayRepository;
@@ -22565,8 +22565,8 @@ SPLcom/longweekend/optimizer/viewmodel/MainViewModel;->setYear(I)V
 SPLcom/longweekend/optimizer/viewmodel/MainViewModel;->sorted(Ljava/util/List;)Ljava/util/List;
 PLcom/longweekend/optimizer/viewmodel/MainViewModel;->syncSaved$lambda$1(Lcom/longweekend/optimizer/model/Opportunity;ZLcom/longweekend/optimizer/model/Opportunity;)Z
 PLcom/longweekend/optimizer/viewmodel/MainViewModel;->syncSaved(Lcom/longweekend/optimizer/model/Opportunity;Z)V
-PLcom/longweekend/optimizer/viewmodel/MainViewModel;->toggleSavePlan$default(Lcom/longweekend/optimizer/viewmodel/MainViewModel;Lcom/longweekend/optimizer/model/Opportunity;Ljava/util/List;ILjava/lang/Object;)V
-PLcom/longweekend/optimizer/viewmodel/MainViewModel;->toggleSavePlan(Lcom/longweekend/optimizer/model/Opportunity;Ljava/util/List;)V
+PLcom/longweekend/optimizer/viewmodel/MainViewModel;->toggleSavePlan$default(Lcom/longweekend/optimizer/viewmodel/MainViewModel;Lcom/longweekend/optimizer/model/Opportunity;Ljava/util/Set;ILjava/lang/Object;)V
+PLcom/longweekend/optimizer/viewmodel/MainViewModel;->toggleSavePlan(Lcom/longweekend/optimizer/model/Opportunity;Ljava/util/Set;)V
 PLcom/longweekend/optimizer/viewmodel/MainViewModel$$ExternalSyntheticLambda0;-><init>(Lcom/longweekend/optimizer/model/Opportunity;Z)V
 PLcom/longweekend/optimizer/viewmodel/MainViewModel$$ExternalSyntheticLambda0;->invoke(Ljava/lang/Object;)Ljava/lang/Object;
 Lcom/longweekend/optimizer/viewmodel/MainViewModel$1;

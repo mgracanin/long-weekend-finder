@@ -1,5 +1,6 @@
 package com.longweekend.optimizer.ui.screens.holidays
 
+import com.longweekend.optimizer.ui.LocalToday
 import androidx.compose.foundation.BorderStroke
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.longweekend.optimizer.model.WorkWeek
@@ -136,7 +137,7 @@ fun HolidayCalendarScreen(
                 }
             }
             item(key = "year") {
-                YearPicker(selectedYear, viewModel.currentYear, viewModel::setYear)
+                YearPicker(selectedYear, LocalToday.current.year, viewModel::setYear)
             }
 
             when {
@@ -202,7 +203,7 @@ fun HolidayCalendarScreen(
                     if (showList) {
                         holidayAgenda(yearHolidays, matches.orEmpty(), weekend) { selected = yearHolidays.indexOf(it) }
                     } else {
-                        item(key = "legend") { Legend(selectedYear == LocalDate.now().year) }
+                        item(key = "legend") { Legend(selectedYear == LocalToday.current.year) }
                         items((1..12).chunked(columns), key = { "months_${it.first()}" }, contentType = { "months" }) { months ->
                             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                                 months.forEach { number ->
@@ -281,7 +282,7 @@ internal fun MiniMonth(
     numerals: TextMeasurer = rememberTextMeasurer(cacheSize = 64),
     onOpen: (() -> Unit)? = null
 ) {
-    val today = LocalDate.now()
+    val today = LocalToday.current
     // Columns start on the first working day; the weekend is the other two days
     val offset = (yearMonth.atDay(1).dayOfWeek.value - firstWorkday.value + 7) % 7
     val weekend = WorkWeek.weekend(firstWorkday)

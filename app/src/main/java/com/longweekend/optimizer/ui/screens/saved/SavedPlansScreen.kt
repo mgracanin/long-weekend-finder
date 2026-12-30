@@ -1,5 +1,6 @@
 package com.longweekend.optimizer.ui.screens.saved
 
+import com.longweekend.optimizer.ui.LocalToday
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.longweekend.optimizer.ui.report.PdfExportDialog
 import com.longweekend.optimizer.ui.report.rememberPdfExport
@@ -61,6 +62,7 @@ fun SavedPlansScreen(
     onNavigateToProfile: () -> Unit,
     onNavigateToDiscover: () -> Unit
 ) {
+    val currentYear = LocalToday.current.year
     val savedPlans by viewModel.savedPlans.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val allowance by viewModel.annualAllowance.collectAsStateWithLifecycle()
@@ -76,7 +78,7 @@ fun SavedPlansScreen(
     var choice by rememberSaveable { mutableStateOf<Int?>(null) }
     val year = choice?.takeIf { it in plansByYear }
         ?: selectedYear.takeIf { it in plansByYear }
-        ?: plansByYear.keys.firstOrNull { it >= viewModel.currentYear }
+        ?: plansByYear.keys.firstOrNull { it >= currentYear }
         ?: plansByYear.keys.lastOrNull()
     val plans = year?.let { plansByYear[it] }.orEmpty()
     val export = rememberPdfExport()
@@ -287,13 +289,13 @@ private fun PlanCard(
                             color = TealPrimary
                         )
 
-                        plan.checklistItems.forEachIndexed { idx, item ->
+                        plan.checklistItems.forEach { item ->
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .heightIn(min = 48.dp)
                                     .toggleable(item.isChecked, role = Role.Checkbox) { checked ->
-                                        viewModel.updateChecklistItem(opp.id, idx, checked)
+                                        viewModel.updateChecklistItem(opp.id, item.date, checked)
                                     },
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(8.dp)

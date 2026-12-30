@@ -3,6 +3,7 @@
 package com.longweekend.optimizer.ui.screens.findbreak
 
 import kotlinx.coroutines.launch
+import com.longweekend.optimizer.ui.LocalToday
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -29,12 +30,12 @@ import com.longweekend.optimizer.ui.text.appLocale
 import com.longweekend.optimizer.ui.text.daysText
 import com.longweekend.optimizer.ui.theme.*
 import com.longweekend.optimizer.viewmodel.MainViewModel
-import java.time.LocalDate
 import java.time.Month
 import java.time.format.TextStyle
 
 @Composable
 internal fun DiscoverFilters(viewModel: MainViewModel) {
+    val today = LocalToday.current
     val country by viewModel.selectedCountry.collectAsStateWithLifecycle()
     val year by viewModel.selectedYear.collectAsStateWithLifecycle()
     val budget by viewModel.leaveBudget.collectAsStateWithLifecycle()
@@ -45,7 +46,7 @@ internal fun DiscoverFilters(viewModel: MainViewModel) {
     FlowRow(horizontalArrangement = Arrangement.spacedBy(9.dp)) {
         CountryChip(country, viewModel.supportedCountries, viewModel::setCountry)
         if (dates == null) {
-            YearPicker(year, viewModel.currentYear, viewModel::setYear, onCustom = { picking = true })
+            YearPicker(year, today.year, viewModel::setYear, onCustom = { picking = true })
         }
         val description = stringResource(R.string.search_filters, daysText(budget))
         PillButton(onClick = { editing = true }, modifier = Modifier.semantics { contentDescription = description }) {
@@ -129,11 +130,12 @@ internal fun BreakFilterSheet(
     onDismiss: () -> Unit
 ) {
     val allowance by viewModel.annualAllowance.collectAsStateWithLifecycle()
+    val today = LocalToday.current
     var countryCode by rememberSaveable { mutableStateOf(viewModel.selectedCountry.value.countryCode) }
     val country = viewModel.supportedCountries.first { it.countryCode == countryCode }
-    var year by rememberSaveable { mutableIntStateOf(viewModel.selectedYear.value) }
-    var whenToGo by rememberSaveable { mutableStateOf(viewModel.selectedSeason.value) }
-    var dates by rememberSaveable { mutableStateOf(viewModel.searchDates.value) }
+    var year by rememberSaveable(today) { mutableIntStateOf(viewModel.selectedYear.value) }
+    var whenToGo by rememberSaveable(today) { mutableStateOf(viewModel.selectedSeason.value) }
+    var dates by rememberSaveable(today) { mutableStateOf(viewModel.searchDates.value) }
     var picking by rememberSaveable { mutableStateOf(false) }
     if (picking) {
         SearchDatesPicker(year, dates, onDismiss = { picking = false }) {
@@ -160,7 +162,7 @@ internal fun BreakFilterSheet(
                 if (includeLocation) {
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(9.dp)) {
                         CountryChip(country, viewModel.supportedCountries, { countryCode = it.countryCode })
-                        YearPicker(year, viewModel.currentYear, select = {
+                        YearPicker(year, today.year, select = {
                             year = it
                             dates = null
                             if (viewModel.seasonHasPassed(whenToGo, year)) whenToGo = "any"
@@ -191,7 +193,6 @@ internal fun BreakFilterSheet(
                     }
                 }
                 Text(stringResource(R.string.break_start, year), style = MaterialTheme.typography.titleMedium)
-                val today = LocalDate.now()
                 for (options in listOf(seasons, months)) {
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         for ((key, label) in options) {

@@ -8,6 +8,9 @@ import com.longweekend.optimizer.model.ChecklistItem
 import com.longweekend.optimizer.model.DayType
 import com.longweekend.optimizer.model.Opportunity
 import com.longweekend.optimizer.model.SavedPlan
+import com.longweekend.optimizer.model.inCountry
+import com.longweekend.optimizer.model.opportunityId
+import java.time.LocalDate
 import java.util.concurrent.Executor
 import java.util.concurrent.Executors
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -31,10 +34,10 @@ class SavedPlansRepository internal constructor(
     }
 
     /**
-     * Saves or removes [opportunity]. When saving, [checkedStates] carries over the
+     * Saves or removes [opportunity]. When saving, [checkedDates] carries over the
      * "requested from HR" ticks the user already made on the detail screen.
      */
-    fun toggleSavePlan(opportunity: Opportunity, checkedStates: List<Boolean>? = null): Boolean {
+    fun toggleSavePlan(opportunity: Opportunity, checkedDates: Set<LocalDate> = emptySet()): Boolean {
         val currentList = _savedPlans.value.toMutableList()
         val existingIndex = currentList.indexOfFirst { it.opportunity.id == opportunity.id }
         val nowSaved = if (existingIndex >= 0) {
@@ -43,11 +46,11 @@ class SavedPlansRepository internal constructor(
         } else {
             val checklist = opportunity.days
                 .filter { it.type == DayType.ANNUAL_LEAVE }
-                .mapIndexed { idx, day ->
+                .map { day ->
                     ChecklistItem(
                         date = day.date,
                         title = day.date.format(ChecklistItem.TITLE_FORMAT),
-                        isChecked = checkedStates?.getOrNull(idx) ?: false
+                        isChecked = day.date in checkedDates
                     )
                 }
             currentList.add(0, SavedPlan(opportunity.copy(isSaved = true), checklist))
@@ -69,15 +72,14 @@ class SavedPlansRepository internal constructor(
         })
     }
 
-    fun updateChecklistItem(opportunityId: String, itemIndex: Int, isChecked: Boolean) {
+    fun updateChecklistItem(opportunityId: String, date: LocalDate, isChecked: Boolean) {
         val currentList = _savedPlans.value.map { plan ->
-            if (plan.opportunity.id == opportunityId && itemIndex in plan.checklistItems.indices) {
-                val updatedItems = plan.checklistItems.toMutableList()
-                updatedItems[itemIndex] = updatedItems[itemIndex].copy(isChecked = isChecked)
-                plan.copy(checklistItems = updatedItems)
-            } else {
-                plan
-            }
+            if (plan.opportunity.id != opportunityId) return@map plan
+            val index = plan.checklistItems.indexOfFirst { it.date == date }
+            if (index < 0 || plan.checklistItems[index].isChecked == isChecked) return@map plan
+            val items = plan.checklistItems.toMutableList()
+            items[index] = items[index].copy(isChecked = isChecked)
+            plan.copy(checklistItems = items)
         }
         updateSavedPlans(currentList)
     }
@@ -96,10 +98,31 @@ class SavedPlansRepository internal constructor(
         val json = prefs.getString(KEY_SAVED_PLANS, null) ?: return emptyList()
         return try {
             val type = object : TypeToken<List<SavedPlan>>() {}.type
-            gson.fromJson<List<SavedPlan>>(json, type).orEmpty()
+            gson.fromJson<List<SavedPlan>>(json, type).orEmpty().map { it.withDateIdentity() }
         } catch (e: Exception) {
             emptyList()
         }
+    }
+
+    // Upgrade the 1.6.0 count-based key in memory. Persist with the next normal edit.
+    // Never infer an old schedule from today's settings or merge an ambiguous record.
+    private fun SavedPlan.withDateIdentity(): SavedPlan {
+        val plan = opportunity
+        val country = plan.countryCode ?: return this
+        if (plan.id.isNullOrEmpty() || "_leave_" in plan.id) return this
+        val oldId = "opp_${plan.startDate}_${plan.endDate}_${plan.leaveDays}".inCountry(country)
+        if (plan.id != oldId || plan.days.isNullOrEmpty() || checklistItems.isNullOrEmpty()) return this
+        if (plan.days.size != plan.totalDays || plan.days.last().date != plan.endDate ||
+            checklistItems.size != plan.leaveDays) return this
+        val dates = checklistItems.mapTo(mutableSetOf()) { it.date }
+        if (dates.size != plan.leaveDays) return this
+        for ((offset, day) in plan.days.withIndex()) {
+            if (day.date != plan.startDate.plusDays(offset.toLong())) return this
+            if (day.type == DayType.ANNUAL_LEAVE && !dates.remove(day.date)) return this
+        }
+        if (dates.isNotEmpty()) return this
+        val id = opportunityId(plan.startDate, plan.endDate, plan.days).inCountry(country)
+        return copy(opportunity = plan.copy(id = id))
     }
 
     companion object {

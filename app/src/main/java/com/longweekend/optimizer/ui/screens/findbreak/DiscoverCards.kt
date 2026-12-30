@@ -26,6 +26,14 @@ import com.longweekend.optimizer.optimizer.PickReason
 import com.longweekend.optimizer.ui.text.*
 import com.longweekend.optimizer.ui.theme.*
 
+internal val PickReason.labelRes: Int
+    get() = when (this) {
+        PickReason.LONGEST -> R.string.feature_longest
+        PickReason.VALUE -> R.string.feature_value
+        PickReason.SUMMER -> R.string.badge_summer_short
+        PickReason.SOON -> R.string.coming_up
+    }
+
 @Composable
 internal fun FeaturedBreak(
     pick: GuidedPick,
@@ -69,14 +77,14 @@ internal fun FeaturedBreak(
                         shape = RoundedCornerShape(9.dp), modifier = Modifier.weight(1f, fill = false)) {
                         Row(Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
                             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                            val (label, icon) = when (pick.reason) {
-                                PickReason.LONGEST -> R.string.feature_longest to Icons.Default.DateRange
-                                PickReason.VALUE -> R.string.feature_value to Icons.Default.StarBorder
-                                PickReason.SUMMER -> R.string.badge_summer_short to Icons.Default.WbSunny
-                                PickReason.SOON -> R.string.coming_up to Icons.Default.Schedule
+                            val icon = when (pick.reason) {
+                                PickReason.LONGEST -> Icons.Default.DateRange
+                                PickReason.VALUE -> Icons.Default.StarBorder
+                                PickReason.SUMMER -> Icons.Default.WbSunny
+                                PickReason.SOON -> Icons.Default.Schedule
                             }
                             Icon(icon, null, Modifier.size(15.dp))
-                            Text(stringResource(label).uppercase(appLocale()),
+                            Text(stringResource(pick.reason.labelRes).uppercase(appLocale()),
                                 style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
                         }
                     }

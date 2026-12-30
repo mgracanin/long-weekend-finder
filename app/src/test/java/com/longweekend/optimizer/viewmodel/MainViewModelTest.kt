@@ -36,6 +36,7 @@ import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
+import java.time.DayOfWeek
 import java.time.LocalDate
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -62,7 +63,7 @@ class MainViewModelTest {
     @After
     fun tearDown() = Dispatchers.resetMain()
 
-    private fun viewModel() = MainViewModel(
+    private fun viewModel(today: LocalDate = LocalDate.now()) = MainViewModel(
         repository = HolidayRepository(
             api = api,
             store = HolidayStore(folder.root, gson),
@@ -71,13 +72,182 @@ class MainViewModelTest {
         ),
         savedPlansRepository = SavedPlansRepository(FakeSharedPreferences(), gson) { it.run() },
         settings = settings,
-        computeDispatcher = dispatcher
+        computeDispatcher = dispatcher,
+        localDate = { today }
     )
+
+    @Test
+    fun overnightResumeDropsExpiredPicksAndSameDateDoesNoWork() = runTest(dispatcher) {
+        val today = LocalDate.of(2027, 1, 5)
+        val vm = viewModel(today)
+        vm.setFilters(2, "1")
+        advanceUntilIdle()
+        val original = vm.discover.value
+        assertEquals(today.plusDays(1), original.guided.first().plan.startDate)
+        val statuses = mutableListOf<UiStatus>()
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { vm.uiStatus.toList(statuses) }
+        assertFalse(vm.onLocalDateChanged(today))
+        advanceUntilIdle()
+        assertEquals(listOf(UiStatus.RESULTS), statuses)
+
+        assertFalse(vm.onLocalDateChanged(today.plusDays(1)))
+        advanceUntilIdle()
+        assertTrue(vm.discover.value.guided.none { it.plan.startDate <= today.plusDays(1) })
+        assertTrue(vm.opportunities.value.none { it.startDate <= today.plusDays(1) })
+        // A time-zone change can also move the local date backwards.
+        vm.onLocalDateChanged(today)
+        advanceUntilIdle()
+        assertEquals(original, vm.discover.value)
+    }
+
+    @Test
+    fun newYearAdvancesExpiredYearButKeepsFutureFilters() = runTest(dispatcher) {
+        val vm = viewModel(LocalDate.of(2026, 12, 31))
+        vm.setFilters(3, "12")
+        advanceUntilIdle()
+        assertTrue(vm.onLocalDateChanged(LocalDate.of(2027, 1, 1)))
+        advanceUntilIdle()
+        assertEquals(2027, vm.currentYear)
+        assertEquals(2027, vm.selectedYear.value)
+        assertEquals("any", vm.selectedSeason.value)
+        assertEquals(3, vm.leaveBudget.value)
+        assertTrue(vm.opportunities.value.isNotEmpty())
+        val future = SearchDates(LocalDate.of(2029, 1, 2), LocalDate.of(2029, 1, 12))
+        vm.setFilters(3, "any", dates = future)
+        assertFalse(vm.onLocalDateChanged(LocalDate.of(2028, 1, 1)))
+        advanceUntilIdle()
+        assertEquals(2029, vm.selectedYear.value)
+        assertEquals(future, vm.searchDates.value)
+    }
+
+    @Test
+    fun lastDayOfSeasonClearsOnlyAnExpiredFilter() = runTest(dispatcher) {
+        val vm = viewModel(LocalDate.of(2027, 5, 30))
+        vm.setFilters(2, "spring")
+        val may31 = LocalDate.of(2027, 5, 31)
+        assertTrue(vm.onLocalDateChanged(may31))
+        assertEquals("any", vm.selectedSeason.value)
+        assertTrue(vm.seasonHasPassed("5", 2027))
+        assertFalse(vm.seasonHasPassed("6", 2027))
+        vm.setFilters(2, "spring", year = 2028)
+        assertFalse(vm.onLocalDateChanged(may31.plusDays(1)))
+        advanceUntilIdle()
+        assertEquals("spring", vm.selectedSeason.value)
+        assertEquals(2028, vm.selectedYear.value)
+    }
+
+    @Test
+    fun customWindowRetainsUsableDatesThenResetsOnce() = runTest(dispatcher) {
+        val vm = viewModel(LocalDate.of(2026, 12, 28))
+        val end = LocalDate.of(2027, 1, 5)
+        vm.setFilters(3, "any", dates = SearchDates(LocalDate.of(2026, 12, 30), end))
+        assertTrue(vm.onLocalDateChanged(LocalDate.of(2026, 12, 31)))
+        assertEquals(SearchDates(LocalDate.of(2027, 1, 1), end), vm.searchDates.value)
+        assertEquals(2027, vm.selectedYear.value)
+        assertTrue(vm.onLocalDateChanged(end.minusDays(3)))
+        assertEquals(null, vm.searchDates.value)
+        assertFalse(vm.onLocalDateChanged(end.minusDays(3)))
+        advanceUntilIdle()
+    }
+
+    @Test
+    fun expiredNewYearBreakCannotHideTheUpcomingEpiphanyBreak() = runTest(dispatcher) {
+        val today = LocalDate.of(2027, 1, 5)
+        val vm = viewModel(today)
+        vm.setFilters(2, "1")
+        advanceUntilIdle()
+
+        val start = today.plusDays(1)
+        val end = LocalDate.of(2027, 1, 10)
+        val featured = vm.discover.value.guided.firstOrNull()?.plan
+        assertEquals(start, featured?.startDate)
+        assertEquals(end, featured?.endDate)
+        assertEquals(2, featured?.leaveDays)
+        assertTrue(vm.opportunities.value.all { it.startDate > today })
+
+        vm.setFilters(2, "any", dates = SearchDates(start, end))
+        advanceUntilIdle()
+        assertEquals(featured, vm.opportunities.value.single())
+    }
+
+    @Test
+    fun annualSearchKeepsFutureHalfOfAnEqualLengthTie() = runTest(dispatcher) {
+        val vm = viewModel(LocalDate.of(2026, 8, 4))
+        vm.setLeaveBudget(2)
+        advanceUntilIdle()
+        assertTrue(vm.opportunities.value.any {
+            it.startDate == LocalDate.of(2026, 8, 5) && it.endDate == LocalDate.of(2026, 8, 9)
+        })
+    }
+
+    @Test
+    fun sundayFirstScheduleKeepsTheBreakAfterATuesdayHoliday() = runTest(dispatcher) {
+        settings.setFirstWorkday(DayOfWeek.SUNDAY)
+        api.holidays = { code, year -> listOf(holiday("$year-08-04", countryCode = code)) }
+        val vm = viewModel(LocalDate.of(2026, 8, 3))
+        vm.setLeaveBudget(2)
+        advanceUntilIdle()
+
+        val plan = vm.opportunities.value.single()
+        assertEquals(LocalDate.of(2026, 8, 4), plan.startDate)
+        assertEquals(LocalDate.of(2026, 8, 8), plan.endDate)
+    }
+
+    @Test
+    fun missingJanuaryCannotDisplaceAKnownDecemberBreak() = runTest(dispatcher) {
+        // Without January coverage the longer Dec 26–Jan 3 candidate must never compete.
+        api.holidays = { code, year ->
+            if (year == 2026) listOf(holiday("2026-12-28", countryCode = code)) else emptyList()
+        }
+        val vm = viewModel(LocalDate.of(2026, 12, 1))
+        vm.setFilters(4, "any", country = Country.forCode("JP")!!)
+        advanceUntilIdle()
+
+        assertTrue(vm.offlineSearch.value)
+        assertTrue(vm.opportunities.value.all { it.endDate.year == 2026 })
+        val longest = vm.discover.value.guided.first().plan
+        assertEquals(LocalDate.of(2026, 12, 22), longest.startDate)
+        assertEquals(LocalDate.of(2026, 12, 28), longest.endDate)
+    }
 
     /** A view model showing the results for next year. */
     private fun TestScope.viewModelForNextYear() = viewModel().also {
         it.setYear(nextYear)
         advanceUntilIdle()
+    }
+
+    @Test
+    fun sameIntervalAndLeaveCountWithDifferentLeaveDatesStayIndependent() = runTest(dispatcher) {
+        val vm = viewModel(LocalDate.of(2026, 12, 1))
+        val range = SearchDates(LocalDate.of(2027, 1, 4), LocalDate.of(2027, 1, 10))
+        vm.setFilters(4, "any", dates = range)
+        advanceUntilIdle()
+        val first = vm.discover.value.guided.first().plan
+        vm.toggleSavePlan(first)
+        vm.setPlanned(first.id, true)
+        val original = vm.savedPlans.value.single()
+
+        vm.setFirstWorkday(DayOfWeek.SUNDAY)
+        advanceUntilIdle()
+        val other = vm.discover.value.guided.first().plan
+        assertEquals(first.startDate, other.startDate)
+        assertEquals(first.endDate, other.endDate)
+        assertEquals(4, first.leaveDays)
+        assertEquals(first.leaveDays, other.leaveDays)
+        assertFalse(other.isSaved)
+        assertFalse(first.id == other.id)
+        vm.toggleSavePlan(other)
+        assertEquals(2, vm.savedPlans.value.size)
+        vm.setPlanned(other.id, true)
+        assertEquals(5, vm.plannedLeaveDays(vm.savedPlans.value, 2027))
+        vm.toggleSavePlan(first)
+        assertTrue(vm.discover.value.guided.first().plan.isSaved)
+        vm.restoreSavedPlan(original)
+        vm.toggleSavePlan(other)
+        assertEquals(listOf(original), vm.savedPlans.value)
+        vm.setFirstWorkday(DayOfWeek.MONDAY)
+        advanceUntilIdle()
+        assertEquals(first.copy(isSaved = true), vm.discover.value.guided.first().plan)
     }
 
     @Test

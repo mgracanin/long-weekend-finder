@@ -1,6 +1,7 @@
 package com.longweekend.optimizer.ui.screens.findbreak
 
 import com.longweekend.optimizer.ui.components.arrivalProgress
+import com.longweekend.optimizer.ui.LocalToday
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -59,7 +60,7 @@ fun FindABreakScreen(
             returnOffset = -1
         }
     }
-    val today = LocalDate.now()
+    val today = LocalToday.current
     val nextHoliday = remember(holidays, year, today) {
         val yearPrefix = "$year-"
         val currentDate = today.toString()

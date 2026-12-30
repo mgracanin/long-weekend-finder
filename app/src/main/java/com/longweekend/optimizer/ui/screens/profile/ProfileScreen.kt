@@ -2,6 +2,7 @@
 
 package com.longweekend.optimizer.ui.screens.profile
 
+import com.longweekend.optimizer.ui.LocalToday
 import androidx.compose.foundation.BorderStroke
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.longweekend.optimizer.repository.ThemeMode
@@ -198,7 +199,7 @@ fun ProfileScreen(
                         panel = null
                         if (tag != language) AppCompatDelegate.setApplicationLocales(LocaleListCompat.forLanguageTags(tag))
                     }
-                    Panel.HOLIDAYS -> HolidayDataCard(defaultCountry.localName(), Planning.years(viewModel.currentYear),
+                    Panel.HOLIDAYS -> HolidayDataCard(defaultCountry.localName(), Planning.years(LocalToday.current.year),
                         holidayDataStatus, viewModel::refreshHolidayData)
                     Panel.ABOUT -> AboutCard(viewModel.supportedCountries.size) {
                         panel = null

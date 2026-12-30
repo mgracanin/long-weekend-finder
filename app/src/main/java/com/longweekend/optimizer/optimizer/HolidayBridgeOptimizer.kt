@@ -3,6 +3,7 @@ package com.longweekend.optimizer.optimizer
 import com.longweekend.optimizer.model.DayStripItem
 import com.longweekend.optimizer.model.DayType
 import com.longweekend.optimizer.model.Opportunity
+import com.longweekend.optimizer.model.opportunityId
 import com.longweekend.optimizer.model.PublicHoliday
 import com.longweekend.optimizer.model.SearchDates
 import com.longweekend.optimizer.model.WorkWeek
@@ -17,6 +18,7 @@ object HolidayBridgeOptimizer {
     /**
      * [holidays] should include the following year's holidays too, so breaks that run past
      * 31 December (e.g. Christmas into New Year) count those days correctly.
+     * [earliestStart] is inclusive. Years in [missingYears] have no usable calendar.
      */
     fun generateOpportunities(
         holidays: List<PublicHoliday>,
@@ -24,7 +26,9 @@ object HolidayBridgeOptimizer {
         leaveBudget: Int,
         seasonFilter: String = "any",
         weekend: Set<DayOfWeek> = WorkWeek.weekend(DayOfWeek.MONDAY),
-        dates: SearchDates? = null
+        dates: SearchDates? = null,
+        earliestStart: LocalDate = LocalDate.MIN,
+        missingYears: Set<Int> = emptySet()
     ): List<Opportunity> {
         fun isWeekend(date: LocalDate) = date.dayOfWeek in weekend
 
@@ -52,10 +56,16 @@ object HolidayBridgeOptimizer {
             LocalDate.of(year, 12, 31).plusDays(maxWindowDays - 1L)
         )
 
-        for (holidayDate in holidayMap.keys.filter { it in holidayRange }.sorted()) {
+        // Every valid break contains a weekday holiday. Weekend holidays still
+        // appear in the day strip, but cannot anchor an additional valid break.
+        val anchors = holidayMap.keys.filter { it >= earliestStart && it in holidayRange && !isWeekend(it) }
+        for (holidayDate in anchors.sorted()) {
             for (windowDays in MIN_WINDOW_DAYS..maxWindowDays) {
-                for (offset in -(windowDays - 1)..0) {
+                candidate@ for (offset in -(windowDays - 1)..0) {
                     val start = holidayDate.plusDays(offset.toLong())
+                    // An expired or unverifiable break must never eliminate a bookable
+                    // one in paretoFront, even if they share the same holiday.
+                    if (start < earliestStart) continue
                     val end = start.plusDays((windowDays - 1).toLong())
 
                     // Apply hard limits before ranking so a longer, out-of-range break
@@ -63,6 +73,7 @@ object HolidayBridgeOptimizer {
                     if (dates != null) {
                         if (start < dates.start || end > dates.end) continue
                     } else if (start.year != year) continue
+                    if (missingYears.isNotEmpty() && (start.year in missingYears || end.year in missingYears)) continue
 
                     // Only maximal breaks: the days either side must be working days, otherwise
                     // the break could be extended for free (e.g. Sat–Thu around Easter Monday)
@@ -91,6 +102,7 @@ object HolidayBridgeOptimizer {
                             isWeekend(curr) -> DayType.WEEKEND
                             else -> {
                                 leaveDaysCount++
+                                if (leaveDaysCount > leaveBudget) continue@candidate
                                 DayType.ANNUAL_LEAVE
                             }
                         }
@@ -106,10 +118,7 @@ object HolidayBridgeOptimizer {
                         curr = curr.plusDays(1)
                     }
 
-                    // Candidate must require at least 1 leave day, but no more than leaveBudget,
-                    // and a holiday on a weekday — one on a Saturday/Sunday saves no leave, so the
-                    // "bridge" would just be an ordinary weekend plus leave
-                    if (weekdayHolidayCount == 0 || leaveDaysCount !in 1..leaveBudget) continue
+                    if (leaveDaysCount == 0) continue
 
                     val month = start.monthValue
                     val matchesSeason = when (seasonFilter.lowercase()) {
@@ -125,7 +134,7 @@ object HolidayBridgeOptimizer {
 
                     opportunities.add(
                         Opportunity(
-                            id = "opp_${start}_${end}_$leaveDaysCount",
+                            id = opportunityId(start, end, dayItems),
                             totalDays = windowDays,
                             leaveDays = leaveDaysCount,
                             // Only holidays that replace a working day, so leave + holidays + weekend days = total

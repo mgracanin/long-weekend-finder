@@ -1,5 +1,6 @@
 package com.longweekend.optimizer.ui.screens.holidays
 
+import com.longweekend.optimizer.ui.LocalToday
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -200,7 +201,7 @@ internal fun HolidaySheet(
                     if (!selected.global) {
                         Text(listOfNotNull(stringResource(R.string.tag_regional), regionsText(selected.counties)).joinToString(" · "))
                     } else if (plans.isEmpty()) {
-                        Text(stringResource(if (date.isBefore(LocalDate.now())) R.string.holiday_past
+                        Text(stringResource(if (date.isBefore(LocalToday.current)) R.string.holiday_past
                             else R.string.holiday_no_plans), color = TextOnSurfaceVariant)
                     } else {
                         Text(stringResource(R.string.suggested_title), style = MaterialTheme.typography.titleMedium,
