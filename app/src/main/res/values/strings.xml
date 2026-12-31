@@ -89,6 +89,11 @@
     <string name="top_picks_title">Top picks for you</string>
     <string name="top_picks_loading">Finding the best bridges…</string>
     <string name="top_picks_error">Top picks are unavailable until the calculation succeeds — tap the radar above to try again.</string>
+    <string name="showing_next_year">No more breaks match this year. Showing breaks for %1$d.</string>
+    <string name="plan_next_year">Time to plan next year</string>
+    <string name="next_year_body">See how to make the most of your leave in %1$d.</string>
+    <string name="show_next_year">Show breaks for %1$d</string>
+    <string name="next_year_missing">Connect to load holidays for %1$d.</string>
     <string name="top_picks_empty">No breaks match these filters. Try another month or increase the leave limit.</string>
     <string name="take_get">Take %1$d, get %2$d days</string>
 

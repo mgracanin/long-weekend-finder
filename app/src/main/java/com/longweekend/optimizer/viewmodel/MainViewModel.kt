@@ -50,6 +50,8 @@ enum class UiStatus {
     ERROR
 }
 
+enum class YearHint { AUTOMATIC, OFFER_NEXT, MISSING_CALENDAR }
+
 enum class SortOrder {
     LONGEST_BREAK,
     FEWEST_LEAVE_DAYS,
@@ -90,6 +92,10 @@ class MainViewModel(
 
     private val _selectedYear = MutableStateFlow(currentYear)
     val selectedYear: StateFlow<Int> = _selectedYear.asStateFlow()
+
+    private var yearChosen = false
+    private val _yearHint = MutableStateFlow<YearHint?>(null)
+    val yearHint = _yearHint.asStateFlow()
 
     private val _leaveBudget = MutableStateFlow(settings.defaultLeaveBudget.value)
     val leaveBudget: StateFlow<Int> = _leaveBudget.asStateFlow()
@@ -171,6 +177,7 @@ class MainViewModel(
     fun setCountry(country: Country) {
         if (country == _selectedCountry.value) return
         _selectedCountry.value = country
+        if (_yearHint.value == YearHint.AUTOMATIC) _selectedYear.value = currentYear
         searchBreaks()
     }
 
@@ -200,6 +207,7 @@ class MainViewModel(
         val year = range?.start?.year ?: previousYear.takeIf { it in years } ?: date.year
         val season = _selectedSeason.value
         val resetSeason = season != "any" && (year != previousYear || seasonHasPassed(season, year))
+        if (previousYear !in years) yearChosen = false
         _selectedYear.value = year
         _searchDates.value = range
         if (resetSeason) _selectedSeason.value = "any"
@@ -209,7 +217,13 @@ class MainViewModel(
     }
 
     fun setYear(year: Int) {
-        if (year == _selectedYear.value) return
+        // Even reselecting the displayed year during a pending search pins it.
+        yearChosen = true
+        if (year == _selectedYear.value && _searchDates.value == null) {
+            if (_yearHint.value == YearHint.AUTOMATIC) _yearHint.value = null
+            if (year == currentYear && searchJob?.isActive == true) searchBreaks()
+            return
+        }
         _searchDates.value = null
         _selectedYear.value = year
         if (seasonHasPassed(_selectedSeason.value, year)) _selectedSeason.value = "any"
@@ -242,6 +256,7 @@ class MainViewModel(
             startYear == _selectedYear.value
         ) return
         _selectedCountry.value = country
+        if (startYear != _selectedYear.value || dates != null) yearChosen = true
         _selectedYear.value = startYear
         _leaveBudget.value = days
         _selectedSeason.value = period
@@ -366,6 +381,7 @@ class MainViewModel(
 
     /** Preview the exact search Discover will use. Back can still edit both settings. */
     fun previewOnboarding(country: Country, allowance: Int) {
+        yearChosen = false
         val budget = minOf(defaultLeaveBudget.value, allowance.coerceIn(SettingsRepository.ALLOWANCE_RANGE))
         if (_selectedCountry.value == country && _leaveBudget.value == budget &&
             _searchDates.value == null && _selectedSeason.value == "any" && _selectedYear.value == currentYear) return
@@ -419,6 +435,10 @@ class MainViewModel(
             holidaysKey = key
         }
         searchJob = viewModelScope.launch {
+            val notice = launch {
+                delay(3_000)
+                _slowSearch.value = true
+            }
             _slowSearch.value = false
             if (!quiet) _uiStatus.value = UiStatus.LOADING
             val startedAt = System.currentTimeMillis()
@@ -426,23 +446,22 @@ class MainViewModel(
                 val country = _selectedCountry.value
                 val year = _selectedYear.value
                 val dates = _searchDates.value
+                val tomorrow = today.value.plusDays(1)
+                val budget = _leaveBudget.value
+                val season = _selectedSeason.value
+                val unrestricted = dates == null && season == "any" && budget == defaultLeaveBudget.value
+                val checkNext = unrestricted && year == currentYear
+                val next = year + 1
+                // On Dec 31 no break can start this year. Load both January boundaries
+                // concurrently so a cold cache never adds a second network wait.
+                val years = if (checkNext && !yearChosen && tomorrow.year == next)
+                    year..next + 1 else searchYears(year)
                 val calendars = coroutineScope {
-                    val requests = searchYears(year).associateWith { requestedYear ->
+                    years.associateWith { requestedYear ->
                         async { repository.fetchHolidays(country.countryCode, requestedYear, forceRefresh) }
-                    }
-                    val notice = launch {
-                        delay(3_000)
-                        _slowSearch.value = true
-                    }
-                    try {
-                        requests.mapValues { it.value.await() }
-                    } finally {
-                        notice.cancel()
-                        _slowSearch.value = false
-                    }
+                    }.mapValues { it.value.await() }.toMutableMap()
                 }
-                val result = calendars.getValue(year)
-                val missing = calendars.filterValues { it.isOffline && it.holidays.isEmpty() }.keys
+                val missing = calendars.filterValues { it.isOffline && it.holidays.isEmpty() }.keys.toMutableSet()
                 if (year in missing) {
                     _holidays.value = emptyList()
                     _opportunities.value = emptyList()
@@ -454,17 +473,49 @@ class MainViewModel(
                 }
 
                 val order = _sortOrder.value
-                val (bookable, recommendations, holidays) = withContext(computeDispatcher) {
-                    val generated = HolidayBridgeOptimizer.generateOpportunities(
-                        holidays = calendars.values.flatMap { it.holidays },
+                val weekend = WorkWeek.weekend(if (onboardingDone.value) firstWorkday.value else onboardingWorkday(country))
+                suspend fun generate(startYear: Int) = withContext(computeDispatcher) {
+                    val span = dates?.years ?: (startYear..startYear + 1)
+                    HolidayBridgeOptimizer.generateOpportunities(
+                        holidays = span.flatMap { calendars.getValue(it).holidays },
                         dates = dates,
-                        year = year,
-                        earliestStart = today.value.plusDays(1),
+                        year = startYear,
+                        earliestStart = tomorrow,
                         missingYears = missing,
-                        leaveBudget = _leaveBudget.value,
-                        seasonFilter = _selectedSeason.value,
-                        weekend = WorkWeek.weekend(if (onboardingDone.value) firstWorkday.value else onboardingWorkday(country))
+                        leaveBudget = budget,
+                        seasonFilter = season,
+                        weekend = weekend
                     )
+                }
+
+                var displayedYear = year
+                var generated = if (checkNext && tomorrow.year == next) emptyList() else generate(year)
+                var hint = _yearHint.value?.takeIf {
+                    it == YearHint.AUTOMATIC && unrestricted && year == currentYear + 1 && !yearChosen
+                }
+                if (checkNext && generated.isEmpty()) {
+                    if (next in missing) {
+                        hint = YearHint.MISSING_CALENDAR
+                    } else if (yearChosen) {
+                        hint = YearHint.OFFER_NEXT
+                    } else {
+                        // Reuse next year's calendar. Only its trailing January may be missing.
+                        if (next + 1 !in calendars) {
+                            val extra = repository.fetchHolidays(country.countryCode, next + 1, forceRefresh)
+                            calendars[next + 1] = extra
+                            if (extra.isOffline && extra.holidays.isEmpty()) missing.add(next + 1)
+                        }
+                        val future = generate(next)
+                        if (future.isNotEmpty()) {
+                            generated = future
+                            displayedYear = next
+                            hint = YearHint.AUTOMATIC
+                        }
+                    }
+                }
+                notice.cancel()
+                val result = calendars.getValue(displayedYear)
+                val (bookable, recommendations, holidays) = withContext(computeDispatcher) {
                     val plans = generated.map { opp ->
                         // Same dates in two countries are different plans.
                         opp.copy(id = opp.id.inCountry(country.countryCode), countryCode = country.countryCode, countryName = country.name)
@@ -478,8 +529,11 @@ class MainViewModel(
                     delay((MIN_REFRESH_DISPLAY_MS - (System.currentTimeMillis() - startedAt)).coerceAtLeast(0))
                 }
 
+                _selectedYear.value = displayedYear
+                holidaysKey = country.countryCode to displayedYear
+                _yearHint.value = hint
                 _isOfflineData.value = result.isOffline
-                _offlineSearch.value = calendars.values.any { it.isOffline }
+                _offlineSearch.value = searchYears(displayedYear).any { calendars.getValue(it).isOffline }
                 _holidays.value = holidays
                 // A sort change during a refresh must win over the original request.
                 val latest = _sortOrder.value
@@ -503,6 +557,9 @@ class MainViewModel(
                 _discover.value = DiscoverRecommendations()
                 _holidays.value = emptyList()
                 _uiStatus.value = UiStatus.ERROR
+            } finally {
+                notice.cancel()
+                _slowSearch.value = false
             }
         }
     }

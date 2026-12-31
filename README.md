@@ -21,7 +21,9 @@
   <a href="PRIVACY.md"><img src="https://img.shields.io/badge/ads%20%26%20tracking-none-0B4F4A" alt="No ads or tracking"></a>
 </p>
 
-## Plan a break in 1.6.1
+## Plan a break in 1.6.2
+
+When no breaks remain this year, Discover automatically shows next year’s suggestions if any are available for the default search. Select the current year yourself and you can switch to next year with one tap. Custom dates and restrictive filters stay in place.
 
 Discover keeps upcoming breaks in the results even when a longer option has already started. Recommendations refresh when the local date changes. TalkBack announces each card’s position and why it was chosen.
 

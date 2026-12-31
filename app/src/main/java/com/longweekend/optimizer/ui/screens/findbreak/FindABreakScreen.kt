@@ -23,6 +23,7 @@ import com.longweekend.optimizer.ui.text.*
 import com.longweekend.optimizer.ui.theme.*
 import com.longweekend.optimizer.viewmodel.MainViewModel
 import com.longweekend.optimizer.viewmodel.UiStatus
+import com.longweekend.optimizer.viewmodel.YearHint
 import kotlinx.coroutines.delay
 import java.time.LocalDate
 
@@ -35,6 +36,7 @@ fun FindABreakScreen(
     onHolidays: () -> Unit,
     onSaved: () -> Unit
 ) {
+    val yearHint by viewModel.yearHint.collectAsStateWithLifecycle()
     val dates by viewModel.searchDates.collectAsStateWithLifecycle()
     val year by viewModel.selectedYear.collectAsStateWithLifecycle()
     val allowance by viewModel.annualAllowance.collectAsStateWithLifecycle()
@@ -126,10 +128,30 @@ fun FindABreakScreen(
                     Button(onClick = viewModel::refresh, colors = actionButtonColors()) { Text(stringResource(R.string.action_retry)) }
                 }
                 UiStatus.EMPTY -> {
-                    Text(stringResource(if (dates != null) R.string.dates_empty else R.string.top_picks_empty))
-                    OutlinedButton(onClick = onNavigateToSuggested) { Text(stringResource(R.string.action_tips)) }
+                    when (yearHint) {
+                        YearHint.OFFER_NEXT -> Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                            Text(stringResource(R.string.plan_next_year), style = MaterialTheme.typography.titleLarge)
+                            Text(stringResource(R.string.next_year_body, year + 1), color = TextOnSurfaceVariant)
+                            Button(onClick = { viewModel.setYear(year + 1) }, colors = actionButtonColors()) {
+                                Text(stringResource(R.string.show_next_year, year + 1))
+                            }
+                        }
+                        YearHint.MISSING_CALENDAR ->
+                            Text(stringResource(R.string.next_year_missing, year + 1), color = TextOnSurfaceVariant)
+                        else -> {
+                            Text(stringResource(if (dates != null) R.string.dates_empty else R.string.top_picks_empty))
+                            OutlinedButton(onClick = onNavigateToSuggested) { Text(stringResource(R.string.action_tips)) }
+                        }
+                    }
                 }
                 UiStatus.RESULTS -> {
+                    if (yearHint == YearHint.AUTOMATIC) {
+                        Text(
+                            stringResource(R.string.showing_next_year, year),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = TextOnSurfaceVariant
+                        )
+                    }
                     recommendations.guided.firstOrNull()?.plan?.let { best ->
                         val firstVisit = remember { lastFeatured == null }
                         val arrival = arrivalProgress(best.id, 180, lastFeatured != best.id)

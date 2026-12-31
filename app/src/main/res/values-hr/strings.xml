@@ -95,6 +95,11 @@
     <string name="top_picks_title">Najpovoljnije prilike za odmor</string>
     <string name="top_picks_loading">Traženje najboljih kombinacija…</string>
     <string name="top_picks_error">Nije moguće prikazati prijedloge jer izračun nije uspio. Dodirnite radar iznad za ponovni pokušaj.</string>
+    <string name="showing_next_year">Za ovu godinu više nema prijedloga. Prikazujemo odmore za %1$d.</string>
+    <string name="plan_next_year">Vrijeme je za planiranje sljedeće godine</string>
+    <string name="next_year_body">Pogledajte kako najbolje iskoristiti godišnji odmor u %1$d. godini.</string>
+    <string name="show_next_year">Prikaži odmore za %1$d.</string>
+    <string name="next_year_missing">Povežite se s internetom za preuzimanje blagdana za %1$d.</string>
     <string name="top_picks_empty">Nema odmora za odabrane filtre. Pokušajte s drugim mjesecom ili povećajte broj dana godišnjeg odmora.</string>
     <string name="take_get">Godišnji odmor: %1$d · Ukupan odmor: %2$d dana</string>
 

@@ -4,6 +4,7 @@ import android.os.SystemClock
 import androidx.benchmark.macro.MacrobenchmarkScope
 import androidx.test.uiautomator.By
 import androidx.test.uiautomator.BySelector
+import androidx.test.uiautomator.StaleObjectException
 import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.UiObject2
 import androidx.test.uiautomator.Until
@@ -22,7 +23,10 @@ private val start = label("Find my first break", "Pronađi moj prvi odmor")
 private val explore = label("Explore all breaks", "Otkrij sve prijedloge", "Continue to Discover", "Nastavi na Otkrij")
 private val options = Pattern.compile("""See (?:all )?\d+ options?|Prikaži (?:(?:sva|svih) )?\d+ prijedloga?""")
 private val viewPlan = label("View plan", "Pogledaj plan")
-private val ready = label("View plan", "Pogledaj plan", "Tips", "Savjeti")
+private val ready = label(
+    "View plan", "Pogledaj plan", "Tips", "Savjeti",
+    "Time to plan next year", "Vrijeme je za planiranje sljedeće godine"
+)
 private val leastLeave = label("Least leave", "Manje dana")
 private val holidays = label("Holidays", "Blagdani")
 private val settings = label("Settings", "Postavke")
@@ -88,14 +92,24 @@ private fun UiDevice.leaveLimit(days: Int) {
     requireNode(By.text(ready))
 }
 
+// Compose can replace a node between lookup and reading its bounds during navigation.
+// A stale read is not a tap. Re-query on the next sample without repeating the action.
+private fun UiDevice.visibleTargets(selector: BySelector) = findObjects(selector).mapNotNull {
+    try {
+        it.visibleBounds.takeUnless { bounds -> bounds.isEmpty }
+    } catch (_: StaleObjectException) {
+        null
+    }
+}
+
 // A pager can update its controls before accessibility bounds settle. Locate
 // the visible target twice and issue exactly one tap, even for toggles.
 private fun UiDevice.tapStable(selector: BySelector) {
     val deadline = SystemClock.uptimeMillis() + TIMEOUT_MS
     while (SystemClock.uptimeMillis() < deadline) {
-        val bounds = findObjects(selector).map { it.visibleBounds }.maxByOrNull { it.width() }
+        val bounds = visibleTargets(selector).maxByOrNull { it.width() }
         SystemClock.sleep(150)
-        if (bounds != null && !bounds.isEmpty && findObjects(selector).any { it.visibleBounds == bounds }) {
+        if (bounds != null && !bounds.isEmpty && bounds in visibleTargets(selector)) {
             click(bounds.centerX(), bounds.centerY())
             waitForIdle(500)
             return
@@ -106,7 +120,8 @@ private fun UiDevice.tapStable(selector: BySelector) {
 
 internal fun MacrobenchmarkScope.prepareCarousel(): CarouselGestures {
     val year = Year.now().value
-    device.chooseYear(year, year + 1)
+    waitForResults()
+    if (!device.hasObject(By.text((year + 1).toString()))) device.chooseYear(year, year + 1)
     device.requireNode(By.desc(nextPick).enabled(true))
     device.requireNode(position(1))
     // Both pages occupy the same viewport. Read coordinates once, outside the timed gestures.
@@ -167,10 +182,10 @@ private fun UiDevice.openPlanAfterScroll() {
     val deadline = SystemClock.uptimeMillis() + TIMEOUT_MS
     val selector = By.text(viewPlan)
     while (SystemClock.uptimeMillis() < deadline) {
-        val bounds = findObjects(selector).map { it.visibleBounds }.maxByOrNull { it.height() }
+        val bounds = visibleTargets(selector).maxByOrNull { it.height() }
         if (bounds != null && !bounds.isEmpty) {
             SystemClock.sleep(250)
-            if (findObjects(selector).any { it.visibleBounds == bounds }) {
+            if (bounds in visibleTargets(selector)) {
                 click(bounds.centerX(), bounds.centerY())
                 requireNode(By.text(label("Plan details", "Detalji plana")))
                 return
@@ -193,11 +208,13 @@ fun MacrobenchmarkScope.browseApp() = with(device) {
     }
     // On smaller screens the number of options is below the fold.
     for (attempt in 1..4) {
-        if (wait(Until.hasObject(By.text(options)), 1_000L)) break
+        if (wait(Until.hasObject(By.text(options)), 1_000L) &&
+            visibleTargets(By.text(options)).any { it.bottom < displayHeight * 9 / 10 }
+        ) break
         swipe(displayWidth / 2, displayHeight * 3 / 4, displayWidth / 2, displayHeight / 2, 36)
         waitForIdle(500)
     }
-    tap(By.text(options))
+    tapStable(By.text(options))
     requireNode(By.text(leastLeave))
     scrollAndReturn()
     openPlanAfterScroll()

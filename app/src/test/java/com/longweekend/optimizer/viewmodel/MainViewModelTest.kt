@@ -77,6 +77,130 @@ class MainViewModelTest {
     )
 
     @Test
+    fun lastDayShowsNextYearWithoutPublishingAnEmptyState() = runTest(dispatcher) {
+        val vm = viewModel(LocalDate.of(2026, 12, 31))
+        val states = mutableListOf<UiStatus>()
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { vm.uiStatus.toList(states) }
+        advanceUntilIdle()
+        assertEquals(listOf(UiStatus.LOADING, UiStatus.RESULTS), states)
+        assertEquals(2027, vm.selectedYear.value)
+        assertEquals(YearHint.AUTOMATIC, vm.yearHint.value)
+        assertTrue(vm.discover.value.guided.isNotEmpty())
+        assertTrue(vm.opportunities.value.all { it.startDate.year == 2027 })
+        assertTrue(vm.holidays.value.isNotEmpty() && vm.holidays.value.all { it.date.startsWith("2027-") })
+        vm.onLocalDateChanged(LocalDate.of(2027, 1, 1))
+        advanceUntilIdle()
+        assertEquals(null, vm.yearHint.value)
+        assertEquals(2027, vm.selectedYear.value)
+    }
+
+    @Test
+    fun yearEndCalendarsShareOneNetworkWaitAndNormalSearchNeedsOnlyTwoYears() = runTest(dispatcher) {
+        settings.setOnboardingDone(false) // isolate the foreground query from prefetch
+        api.latencyMs = 1_000
+        val vm = viewModel(LocalDate.of(2026, 5, 1))
+        advanceUntilIdle()
+        assertEquals(2026, vm.selectedYear.value)
+        assertEquals(listOf(2026, 2027), api.requests.map { it.second }.sorted())
+
+        api.requests.clear()
+        val started = testScheduler.currentTime
+        vm.onLocalDateChanged(LocalDate.of(2027, 12, 31))
+        advanceUntilIdle()
+        assertEquals(2028, vm.selectedYear.value)
+        assertEquals(listOf(2028, 2029), api.requests.map { it.second }.sorted())
+        assertEquals(1_000L, testScheduler.currentTime - started)
+    }
+
+    @Test
+    fun manualYearStaysSelectedUntilNextYearAction() = runTest(dispatcher) {
+        val vm = viewModel(LocalDate.of(2026, 12, 31))
+        advanceUntilIdle()
+        vm.setYear(2026)
+        advanceUntilIdle()
+        vm.refresh()
+        advanceUntilIdle()
+        assertEquals(2026, vm.selectedYear.value)
+        assertEquals(UiStatus.EMPTY, vm.uiStatus.value)
+        assertEquals(YearHint.OFFER_NEXT, vm.yearHint.value)
+        vm.setYear(2027)
+        advanceUntilIdle()
+        assertEquals(UiStatus.RESULTS, vm.uiStatus.value)
+        assertEquals(null, vm.yearHint.value)
+    }
+
+    @Test
+    fun reselectingCurrentYearDuringLoadingCancelsAutomaticAdvance() = runTest(dispatcher) {
+        api.latencyMs = 500
+        val vm = viewModel(LocalDate.of(2026, 12, 31))
+        runCurrent()
+        vm.setYear(2026)
+        advanceUntilIdle()
+        assertEquals(2026, vm.selectedYear.value)
+        assertEquals(YearHint.OFFER_NEXT, vm.yearHint.value)
+    }
+
+    @Test
+    fun exhaustedYearAdvancesBeforeDecemberButKeepsAnAvailableBreak() = runTest(dispatcher) {
+        api.holidays = { code, year -> listOf(holiday("$year-05-04", countryCode = code)) }
+        val vm = viewModel(LocalDate.of(2026, 4, 1))
+        advanceUntilIdle()
+        assertEquals(UiStatus.RESULTS, vm.uiStatus.value)
+        assertEquals(2026, vm.selectedYear.value)
+        vm.onLocalDateChanged(LocalDate.of(2026, 11, 1))
+        advanceUntilIdle()
+        assertEquals(2027, vm.selectedYear.value)
+        assertEquals(YearHint.AUTOMATIC, vm.yearHint.value)
+    }
+
+    @Test
+    fun customDatesSeasonAndBudgetDoNotTriggerAutomaticAdvance() = runTest(dispatcher) {
+        val vm = viewModel(LocalDate.of(2026, 12, 31))
+        vm.setFilters(1, "any")
+        advanceUntilIdle()
+        assertEquals(2026, vm.selectedYear.value)
+        assertEquals(null, vm.yearHint.value)
+        vm.setFilters(vm.defaultLeaveBudget.value, "12")
+        advanceUntilIdle()
+        assertEquals(2026, vm.selectedYear.value)
+        assertEquals(null, vm.yearHint.value)
+        val dates = SearchDates(LocalDate.of(2027, 2, 1), LocalDate.of(2027, 2, 6))
+        vm.setFilters(vm.defaultLeaveBudget.value, "any", dates = dates)
+        advanceUntilIdle()
+        assertEquals(dates, vm.searchDates.value)
+        assertEquals(UiStatus.EMPTY, vm.uiStatus.value)
+        assertEquals(null, vm.yearHint.value)
+    }
+
+    @Test
+    fun missingNextCalendarOffersRetryWithoutChangingYear() = runTest(dispatcher) {
+        settings.setDefaultCountryCode("BR")
+        api.holidays = { code, year ->
+            if (year == 2027) emptyList() else croatianHolidays(year, code)
+        }
+        val vm = viewModel(LocalDate.of(2026, 12, 31))
+        advanceUntilIdle()
+        assertEquals(2026, vm.selectedYear.value)
+        assertTrue(vm.offlineSearch.value)
+        assertEquals(YearHint.MISSING_CALENDAR, vm.yearHint.value)
+        api.holidays = { code, year -> croatianHolidays(year, code) }
+        vm.refresh()
+        advanceUntilIdle()
+        assertEquals(2027, vm.selectedYear.value)
+        assertEquals(UiStatus.RESULTS, vm.uiStatus.value)
+    }
+
+    @Test
+    fun noBookableDatesInEitherYearDoesNotAdvanceAgain() = runTest(dispatcher) {
+        api.holidays = { code, year -> listOf(holiday("$year-01-02", countryCode = code)) }
+        val vm = viewModel(LocalDate.of(2026, 12, 31))
+        advanceUntilIdle()
+        assertEquals(2026, vm.selectedYear.value)
+        assertEquals(UiStatus.EMPTY, vm.uiStatus.value)
+        assertEquals(null, vm.yearHint.value)
+    }
+
+    @Test
     fun overnightResumeDropsExpiredPicksAndSameDateDoesNoWork() = runTest(dispatcher) {
         val today = LocalDate.of(2027, 1, 5)
         val vm = viewModel(today)
@@ -539,15 +663,17 @@ class MainViewModelTest {
 
     @Test
     fun backgroundUpdateRedoesTheSearchWithoutALoadingState() = runTest(dispatcher) {
-        // A year the first search doesn't touch, and no prefetch, so only the search below updates it
-        val year = nextYear + 1
+        // A year-end search can also load the year after next for January bridges.
+        // Keep the stale calendar outside that span and use a weekday Christmas.
+        val today = LocalDate.of(2026, 12, 31)
+        val year = 2029
         settings.setOnboardingDone(false)
         val store = HolidayStore(folder.root, gson)
         store.write("HR", year, StoredHolidays(listOf(holiday("$year-12-25")), fetchedAt = 0))
         store.write("HR", year + 1, StoredHolidays(croatianHolidays(year + 1, "HR"), fetchedAt = clock))
         clock += HolidayRepository.UPDATE_AFTER_MS + 1
 
-        val viewModel = viewModel()
+        val viewModel = viewModel(today)
         advanceUntilIdle()
         api.latencyMs = 3_000
         val statuses = mutableListOf<UiStatus>()
